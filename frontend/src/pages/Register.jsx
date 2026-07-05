@@ -24,14 +24,14 @@ function Register() {
     try {
       const response = await api.post("/auth/register", { name, email, password });
 
-      // Server returns: { message, token, user: { id, name, email } }
-      const { token } = response.data;
+      // Server returns: { message, email }
+      // No JWT is issued at registration — the user must verify their
+      // email first, then log in normally to receive a token.
+      const registeredEmail = response.data.email;
 
-      // Save token so the Axios interceptor attaches it to all future requests
-      localStorage.setItem("token", token);
-
-      // Redirect to dashboard
-      navigate("/dashboard");
+      // Redirect to the verify-email page, passing the email so the
+      // page can pre-fill the address and call resend if needed.
+      navigate(`/verify-email?email=${encodeURIComponent(registeredEmail)}`);
     } catch (err) {
       // Axios puts the server's error response in err.response.data
       const message = err.response?.data?.message || "Registration failed. Please try again.";
@@ -50,7 +50,7 @@ function Register() {
           <div className="brand-icon-wrapper">
             <FiPackage size={24} aria-hidden="true" />
           </div>
-          <h1 className="register-app-name">StoreMax</h1>
+          <h1 className="register-app-name">Inventory Sales System</h1>
           <p className="register-tagline">Create an account to get started.</p>
         </div>
 
@@ -110,7 +110,7 @@ function Register() {
                 id="reg-password"
                 className="register-input"
                 type="password"
-                placeholder="Min. 6 characters"
+                placeholder="Min. 8 characters"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -139,7 +139,7 @@ function Register() {
 
       {/* ── Copyright ─────────────────────────────────── */}
       <p className="register-copyright">
-        StoreMax &copy; 2026
+        Inventory Sales System &copy; 2026
       </p>
     </div>
   );

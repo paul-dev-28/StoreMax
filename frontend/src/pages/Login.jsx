@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { FiPackage, FiMail, FiLock, FiAlertCircle } from "react-icons/fi";
+import { FiPackage, FiMail, FiLock, FiAlertCircle, FiShield } from "react-icons/fi";
 import api from "../services/api";
 import "./Login.css";
 
@@ -8,16 +8,21 @@ function Login() {
   const navigate = useNavigate();
 
   // Form field state
-  const [email, setEmail]     = useState("");
+  const [email, setEmail]       = useState("");
   const [password, setPassword] = useState("");
 
   // UI state
-  const [error, setError]     = useState("");
-  const [loading, setLoading] = useState(false);
+  const [error, setError]       = useState("");
+  const [loading, setLoading]   = useState(false);
+
+  // Set to true when the backend signals the account is unverified.
+  // Triggers the verify-email action banner instead of a plain error.
+  const [requiresVerify, setRequiresVerify] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();   // prevent page refresh on form submit
     setError("");          // clear any previous error
+    setRequiresVerify(false);
     setLoading(true);
 
     try {
@@ -32,8 +37,16 @@ function Login() {
       // Redirect to dashboard
       navigate("/dashboard");
     } catch (err) {
-      // Axios puts the server's error response in err.response.data
-      const message = err.response?.data?.message || "Login failed. Please try again.";
+      const data = err.response?.data;
+
+      // Backend sets requiresVerify: true when isVerified === false.
+      // Show an actionable banner instead of a plain error message.
+      if (data?.requiresVerify) {
+        setRequiresVerify(true);
+        return;
+      }
+
+      const message = data?.message || "Login failed. Please try again.";
       setError(message);
     } finally {
       setLoading(false);
@@ -49,12 +62,36 @@ function Login() {
           <div className="brand-icon-wrapper">
             <FiPackage size={24} aria-hidden="true" />
           </div>
-          <h1 className="login-app-name">StoreMax</h1>
+          <h1 className="login-app-name">Inventory Sales System</h1>
           <p className="login-tagline">Sign in to manage inventory and sales.</p>
         </div>
 
-        {/* ── Error Alert ───────────────────────────────── */}
-        {error && (
+        {/* ── Unverified Account Banner ──────────────────── */}
+        {/* Shown instead of the plain error when the account needs         */}
+        {/* email verification. Gives the user two clear actions.           */}
+        {requiresVerify && (
+          <div className="login-verify-banner" role="alert">
+            <div className="login-verify-banner-header">
+              <FiShield size={16} aria-hidden="true" />
+              Email verification required
+            </div>
+            <p className="login-verify-banner-body">
+              Your account has not been verified yet. Please check your inbox
+              for the verification code.
+            </p>
+            <div className="login-verify-banner-actions">
+              <Link
+                to={`/verify-email?email=${encodeURIComponent(email)}`}
+                className="login-verify-btn"
+              >
+                Verify Email
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {/* ── Plain Error Alert ──────────────────────────── */}
+        {error && !requiresVerify && (
           <div className="login-error" role="alert">
             <FiAlertCircle size={16} aria-hidden="true" />
             {error}
@@ -98,6 +135,13 @@ function Login() {
             </div>
           </div>
 
+          {/* Forgot password — sits between the password field and button */}
+          <div className="login-forgot-row">
+            <Link to="/forgot-password" className="login-link login-forgot-link">
+              Forgot password?
+            </Link>
+          </div>
+
           <button
             className="login-btn"
             type="submit"
@@ -118,7 +162,7 @@ function Login() {
 
       {/* ── Copyright ─────────────────────────────────── */}
       <p className="login-copyright">
-        StoreMax &copy; 2026
+        Inventory Sales System &copy; 2026
       </p>
     </div>
   );

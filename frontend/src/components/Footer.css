@@ -1,0 +1,101 @@
+/* ── Footer ──────────────────────────────────────────────────── */
+.footer {
+  width: 100%;
+  background: #ffffff;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* ── Inner container ─────────────────────────────────────────── */
+/* Mirrors the max-width and horizontal padding used by every    */
+/* page in the app (1280px / 2.5rem) for consistent alignment.  */
+.footer-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 2.5rem;
+  min-height: 70px;
+}
+
+/* ── Copyright text ──────────────────────────────────────────── */
+.footer-copy {
+  font-size: 0.85rem;
+  color: #64748b;
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* ── Status indicator ────────────────────────────────────────── */
+.footer-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* 8px green dot */
+.footer-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+
+.footer-status-text {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #64748b;
+}
+/* Center section */
+.footer-center {
+  flex: 1;
+  text-align: center;
+}
+
+/* Left spacer keeps the center visually centered */
+.footer-spacer {
+  width: 120px;
+  flex-shrink: 0;
+}
+
+.footer-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+}
+
+.footer-links a {
+  color: #64748b;
+  text-decoration: none;
+  font-size: 0.82rem;
+  font-weight: 500;
+  transition: color 0.2s ease;
+}
+
+.footer-links a:hover {
+  color: #2563eb;
+}
+
+.footer-divider {
+  color: #cbd5e1;
+}
+
+/* ── Responsive: Mobile (< 640px) ───────────────────────────── */
+@media (max-width: 640px) {
+  .footer-container {
+    flex-direction: column;
+    justify-content: center;
+    height: auto;
+    padding: 1rem 1.5rem;
+    gap: 0.5rem;
+    text-align: center;
+  }
+
+  .footer-copy {
+    white-space: normal;
+  }
+}

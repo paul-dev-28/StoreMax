@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
 import "./App.css";
 
 // Page imports
@@ -12,6 +13,8 @@ import Customers from "./pages/Customers";
 import CreateSale from "./pages/CreateSale";
 import CustomerDetail from "./pages/CustomerDetail";
 import InvoiceDetail from "./pages/InvoiceDetail";
+import VerifyEmail from "./pages/VerifyEmail";
+import ForgotPassword from "./pages/ForgotPassword";
 
 // Shared layout for all protected pages.
 // Eliminates the repeated <Navbar /> + wrapper pattern across every route.
@@ -24,6 +27,7 @@ function AppLayout({ children }) {
         <main className="main-content">
           {children}
         </main>
+        <Footer />
       </div>
     </ProtectedRoute>
   );
@@ -36,8 +40,10 @@ function App() {
 
         {/* ── Public Routes ─────────────────────────────────────── */}
         {/* Login/Register own their full-screen centered layout     */}
-        <Route path="/login"    element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Route path="/login"           element={<Login />} />
+        <Route path="/register"        element={<Register />} />
+        <Route path="/verify-email"    element={<VerifyEmail />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
 
         {/* ── Protected Routes ──────────────────────────────────── */}
         {/* AppLayout supplies the Navbar + #F8FAFC shell.           */}

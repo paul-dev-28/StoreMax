@@ -1,74 +1,105 @@
 # StoreMax
 
-StoreMax is a full-stack inventory and sales management system built using the MERN stack. It enables businesses to manage products, customers, inventory, and sales from a centralized dashboard while providing secure authentication and user-specific data isolation.
+A full-stack Inventory & Sales Management System built with the MERN stack that enables businesses to manage products, customers, inventory, and sales through a modern analytics dashboard.
 
-The application is designed to simplify inventory operations, automate stock updates during sales, and provide business insights through an intuitive interface.
+StoreMax emphasizes secure authentication, modular backend architecture, automated inventory management, and real-time business insights.
 
 ---
 
-## Features
+# Features
 
-### Authentication
+## Authentication
 
-- User registration and login
 - JWT-based authentication
+- Email verification using OTP
+- Forgot password with OTP verification
+- Password strength validation
 - Protected routes
-- User-specific data isolation
-
-### Product Management
-
-- Add, edit, and delete products
-- Track purchase price and selling price
-- Manage inventory quantities
-- Categorize products
-- Search products
-
-### Customer Management
-
-- Add, edit, and delete customers
-- Store customer contact information
-- Maintain customer records
-
-### Sales Management
-
-- Create sales invoices
-- Sell multiple products in a single transaction
-- Automatic inventory updates
-- Prevent sales when stock is insufficient
-- Calculate invoice totals automatically
-
-### Dashboard
-
-- Total products
-- Total customers
-- Total sales
-- Total revenue
-- Low stock summary
+- Multi-user data isolation
 
 ---
 
-## Tech Stack
+## Product Management
 
-### Frontend
+- Add, edit and delete products
+- Search products
+- Category management
+- Purchase & selling price tracking
+- Inventory quantity management
+- Automatic stock updates
+
+---
+
+## Customer Management
+
+- Add, edit and delete customers
+- Customer information management
+- Customer analytics
+
+---
+
+## Sales Management
+
+- Multi-product invoice creation
+- Automatic inventory deduction
+- Stock validation before checkout
+- Revenue calculation
+- Sales history
+
+---
+
+## Analytics Dashboard
+
+Interactive dashboard featuring:
+
+- Total Products
+- Total Customers
+- Total Sales
+- Total Revenue
+- Low Stock Alerts
+- Revenue Trends
+- Monthly Revenue
+- Average Order Value
+- Average Items per Order
+- Top Selling Products
+- Highest Revenue Products
+- Slow Moving Products
+- Inventory by Category
+- Revenue by Category
+- Top Customers
+- Customer Growth
+- Recent Sales
+- Recent Customers
+- Inventory Value
+- Low Stock Monitoring
+
+---
+
+# Tech Stack
+
+## Frontend
 
 - React
+- Vite
 - React Router
 - Axios
+- Recharts
 - React Icons
 - CSS
 
-### Backend
+## Backend
 
 - Node.js
 - Express.js
 - MongoDB
 - Mongoose
-- JWT Authentication
+- JWT
 - bcrypt
+- Nodemailer
 
 ---
 
-## Project Structure
+# Project Structure
 
 ```text
 StoreMax
@@ -79,6 +110,8 @@ StoreMax
 │   ├── middleware
 │   ├── models
 │   ├── routes
+│   ├── services
+│   ├── utils
 │   ├── package.json
 │   └── server.js
 │
@@ -97,16 +130,18 @@ StoreMax
 
 ---
 
-## Installation
+# Installation
 
-### Clone the repository
+## Clone Repository
 
 ```bash
-git clone https://github.com/your-username/storemax.git
-cd storemax
+git clone https://github.com/paul-dev-28/StoreMax.git
+cd StoreMax
 ```
 
-### Backend
+---
+
+## Backend
 
 ```bash
 cd backend
@@ -117,27 +152,35 @@ Create a `.env` file.
 
 ```env
 PORT=5001
+
 MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
+
+JWT_SECRET=your_jwt_secret
+
+EMAIL_USER=your_email@gmail.com
+EMAIL_PASS=your_app_password
+EMAIL_FROM=your_email@gmail.com
 ```
 
-Start the backend server.
+Start the backend:
 
 ```bash
 npm run dev
 ```
 
-### Frontend
+---
 
-Open another terminal.
+## Frontend
 
 ```bash
 cd frontend
+
 npm install
+
 npm run dev
 ```
 
-The frontend will run at:
+Application:
 
 ```
 http://localhost:5173
@@ -145,42 +188,65 @@ http://localhost:5173
 
 ---
 
-## Technologies Used
+# Technologies Used
 
 | Category | Technologies |
 |----------|--------------|
-| Frontend | React, React Router, Axios, CSS |
+| Frontend | React, Vite, React Router, Axios, Recharts |
 | Backend | Node.js, Express.js |
 | Database | MongoDB, Mongoose |
-| Authentication | JWT, bcrypt |
-| Development Tools | Vite, Nodemon |
+| Authentication | JWT, bcrypt, Nodemailer |
+| Styling | CSS |
+| Development | Vite, Nodemon |
 
 ---
 
-## Current Functionality
+# Architecture
 
-- Secure user authentication
+- Layered REST API architecture
+- Modular controllers
+- Reusable services
+- Utility modules
+- JWT middleware
+- MongoDB aggregation pipelines
+- Component-based React frontend
+
+---
+
+# Current Functionality
+
+- Secure JWT authentication
+- Email verification via OTP
+- Forgot password with OTP
+- Password validation
 - Product management
 - Customer management
-- Inventory management
-- Sales creation
-- Automatic stock deduction
-- Revenue calculation
-- Dashboard analytics
+- Inventory automation
+- Sales management
+- Interactive analytics dashboard
+- Revenue analytics
+- Category insights
+- Customer analytics
+- Responsive UI
 - Multi-user data isolation
 
 ---
 
-## Planned Features
+# Planned Features
 
-- Customer order history
-- Invoice details page
+- Pagination
+- Database transactions
+- Centralized error handling
+- Request validation middleware
+- Logging
+- Docker support
+- Swagger/OpenAPI documentation
+- Unit & Integration tests
 - PDF invoice generation
-- Payment tracking
-- Balance due management
-- Revenue analytics
-- Monthly and yearly sales reports
-- Best-selling products
-- Low-stock notifications
-- Product category navigation
-- Advanced filtering and pagination
+- Advanced reporting
+
+---
+
+## License
+
+This project is developed for educational and portfolio purposes.

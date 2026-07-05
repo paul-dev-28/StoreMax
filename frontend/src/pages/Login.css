@@ -44,7 +44,7 @@
   background-color: #2563EB;
   border-radius: 14px;
   margin-bottom: 1rem;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
 }
 
 .brand-icon-wrapper svg {
@@ -140,7 +140,7 @@
 
 .login-input:focus {
   border-color: #2563EB;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
 }
 
 /* Icon shifts to primary color when input is focused */
@@ -170,9 +170,9 @@
 }
 
 .login-btn:hover:not(:disabled) {
-  background-color: #1D4ED8;
+  background-color: #2563EB;
   transform: scale(1.01);
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.3);
 }
 
 .login-btn:focus-visible {
@@ -201,7 +201,7 @@
 }
 
 .login-link:hover {
-  color: #1D4ED8;
+  color: #2563EB;
   text-decoration: underline;
 }
 
@@ -223,7 +223,7 @@
 @media (max-width: 480px) {
   .login-card {
     padding: 2rem 1.5rem;
-    border-radius: 18px;
+    border-radius: 16px;
   }
 
   .login-app-name {
@@ -237,4 +237,64 @@
   .login-input,
   .input-icon,
   .login-link { transition: none; transform: none !important; }
+}
+
+/* ── Forgot Password Row ──────────────────────────────────────── */
+.login-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -0.25rem;    /* pulls row closer to the password field */
+}
+
+.login-forgot-link {
+  font-size: 0.8125rem;
+}
+
+/* ── Unverified Account Banner ────────────────────────────────── */
+.login-verify-banner {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  padding: 0.875rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.login-verify-banner-header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1d4ed8;
+  margin-bottom: 0.4rem;
+}
+
+.login-verify-banner-body {
+  font-size: 0.8125rem;
+  color: #374151;
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+}
+
+.login-verify-banner-actions {
+  display: flex;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+}
+
+.login-verify-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.4rem 1rem;
+  background-color: #2563EB;
+  color: #ffffff;
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 200ms ease;
+}
+
+.login-verify-btn:hover {
+  background-color: #2563EB;
 }
