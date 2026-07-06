@@ -166,7 +166,7 @@ function ForgotPassword() {
           <div className="brand-icon-wrapper">
             <FiPackage size={24} aria-hidden="true" />
           </div>
-          <h1 className="fp-app-name">Inventory Sales System</h1>
+          <h1 className="fp-app-name">StoreMax</h1>
         </div>
 
         {/* Step progress — shown for steps 1–3 */}
@@ -342,7 +342,7 @@ function ForgotPassword() {
 
       </div>
 
-      <p className="fp-copyright">Inventory Sales System &copy; 2026</p>
+      <p className="fp-copyright">StoreMax &copy; 2026</p>
     </div>
   );
 }

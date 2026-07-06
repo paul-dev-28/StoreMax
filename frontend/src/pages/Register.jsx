@@ -50,7 +50,7 @@ function Register() {
           <div className="brand-icon-wrapper">
             <FiPackage size={24} aria-hidden="true" />
           </div>
-          <h1 className="register-app-name">Inventory Sales System</h1>
+          <h1 className="register-app-name">StoreMax</h1>
           <p className="register-tagline">Create an account to get started.</p>
         </div>
 
@@ -139,7 +139,7 @@ function Register() {
 
       {/* ── Copyright ─────────────────────────────────── */}
       <p className="register-copyright">
-        Inventory Sales System &copy; 2026
+        StoreMax &copy; 2026
       </p>
     </div>
   );

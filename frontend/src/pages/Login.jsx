@@ -62,7 +62,7 @@ function Login() {
           <div className="brand-icon-wrapper">
             <FiPackage size={24} aria-hidden="true" />
           </div>
-          <h1 className="login-app-name">Inventory Sales System</h1>
+          <h1 className="login-app-name">StoreMax</h1>
           <p className="login-tagline">Sign in to manage inventory and sales.</p>
         </div>
 
@@ -162,7 +162,7 @@ function Login() {
 
       {/* ── Copyright ─────────────────────────────────── */}
       <p className="login-copyright">
-        Inventory Sales System &copy; 2026
+        StoreMax &copy; 2026
       </p>
     </div>
   );

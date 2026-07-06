@@ -159,7 +159,7 @@ function VerifyEmail() {
             Your account is now active. Redirecting you to the login page…
           </p>
         </div>
-        <p className="ve-copyright">Inventory Sales System &copy; 2026</p>
+        <p className="ve-copyright">StoreMax &copy; 2026</p>
       </div>
     );
   }
@@ -174,7 +174,7 @@ function VerifyEmail() {
           <div className="brand-icon-wrapper">
             <FiPackage size={24} aria-hidden="true" />
           </div>
-          <h1 className="ve-app-name">Inventory Sales System</h1>
+          <h1 className="ve-app-name">StoreMax</h1>
         </div>
 
         {/* Header */}
@@ -253,7 +253,7 @@ function VerifyEmail() {
 
       </div>
 
-      <p className="ve-copyright">Inventory Sales System &copy; 2026</p>
+      <p className="ve-copyright">StoreMax &copy; 2026</p>
     </div>
   );
 }
