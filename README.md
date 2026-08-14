@@ -520,30 +520,6 @@ Authentication endpoints are protected against excessive requests through rate l
 
 ---
 
-# Security
-
-StoreMax incorporates several production-oriented security practices:
-
-- JWT authentication
-- Password hashing with bcrypt
-- Email verification
-- OTP expiration
-- OTP attempt limits
-- Password reset protection
-- Request rate limiting
-- Progressive request slow-down
-- Input validation
-- CORS restrictions
-- HTTP security headers
-- HTTP Parameter Pollution protection
-- Centralized error handling
-- Sensitive information excluded from logs
-- Environment-based secrets
-
-Sensitive credentials such as database connection strings, JWT secrets, and email credentials are stored through environment variables and are not committed to the repository.
-
----
-
 # Installation
 
 ## 1. Clone the repository
