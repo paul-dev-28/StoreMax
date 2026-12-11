@@ -244,7 +244,7 @@ function InvoiceDetail() {
             </thead>
             <tbody>
               {sale.products.map((item, index) => {
-                const unitPrice = item.product?.sellingPrice ?? 0;
+                const unitPrice = item.priceAtSale ?? item.product?.sellingPrice ?? 0;
                 const subtotal  = unitPrice * item.quantity;
                 return (
                   <tr key={index}>

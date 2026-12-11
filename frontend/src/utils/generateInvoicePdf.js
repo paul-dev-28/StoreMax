@@ -134,13 +134,16 @@ const generateInvoicePdf = (sale) => {
   y += 6;
 
   // ── Products table ────────────────────────────────────────
-  const tableRows = sale.products.map((item, index) => [
+  const tableRows = sale.products.map((item, index) => {
+  const unitPrice = item.priceAtSale ?? item.product?.sellingPrice ?? 0;
+  return [
     index + 1,
     item.product?.name || "Deleted Product",
     item.quantity,
-    _fmtMoney(item.product?.sellingPrice ?? 0),
-    _fmtMoney((item.product?.sellingPrice ?? 0) * item.quantity),
-  ]);
+    _fmtMoney(unitPrice),
+    _fmtMoney(unitPrice * item.quantity),
+  ];
+});
 
   autoTable(doc, {
     startY: y,

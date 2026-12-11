@@ -11,12 +11,8 @@ import {
 import api from "../services/api";
 import "./CreateSale.css";
 
-// ── Constants ─────────────────────────────────────────────────
 const emptyRow = { product: "", quantity: 1 };
 
-// ── ProductRow ─────────────────────────────────────────────────
-// Renders one product selector + quantity input + optional meta info.
-// Extracted to keep the main component JSX readable.
 function ProductRow({ row, index, products, onRowChange, onRemove, canRemove }) {
   const selected = products.find((p) => p._id === row.product);
   const subtotal = selected ? selected.sellingPrice * Number(row.quantity) : 0;
@@ -24,7 +20,6 @@ function ProductRow({ row, index, products, onRowChange, onRemove, canRemove }) 
   return (
     <div className="product-row">
       <div className="product-row-main">
-        {/* Product selector */}
         <select
           className="form-select row-select"
           value={row.product}
@@ -40,7 +35,6 @@ function ProductRow({ row, index, products, onRowChange, onRemove, canRemove }) 
           ))}
         </select>
 
-        {/* Quantity */}
         <input
           className="qty-input"
           type="number"
@@ -51,7 +45,6 @@ function ProductRow({ row, index, products, onRowChange, onRemove, canRemove }) 
           aria-label={`Quantity for product ${index + 1}`}
         />
 
-        {/* Remove button — hidden when only one row remains */}
         {canRemove && (
           <button
             type="button"
@@ -64,7 +57,6 @@ function ProductRow({ row, index, products, onRowChange, onRemove, canRemove }) 
         )}
       </div>
 
-      {/* Meta row: unit price, stock remaining, running subtotal */}
       {selected && (
         <div className="product-row-meta">
           <span className="row-price">₹{selected.sellingPrice} / unit</span>
@@ -80,7 +72,6 @@ function ProductRow({ row, index, products, onRowChange, onRemove, canRemove }) 
   );
 }
 
-// ── LoadingSkeleton ────────────────────────────────────────────
 function LoadingSkeleton() {
   return (
     <div className="sale-grid">
@@ -106,53 +97,54 @@ function LoadingSkeleton() {
   );
 }
 
-// ── CreateSale ─────────────────────────────────────────────────
 function CreateSale() {
-  const [customers, setCustomers]         = useState([]);
-  const [products, setProducts]           = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [products, setProducts] = useState([]);
   const [selectedCustomer, setSelectedCustomer] = useState("");
-  const [productRows, setProductRows]     = useState([{ ...emptyRow }]);
-  const [loading, setLoading]             = useState(true);
-  const [submitting, setSubmitting]       = useState(false);
-  const [error, setError]                 = useState("");
-  const [success, setSuccess]             = useState("");
+  const [productRows, setProductRows] = useState([{ ...emptyRow }]);
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-  // Load customers and products in parallel on mount
+  const loadData = async () => {
+    try {
+      const [custRes, prodRes] = await Promise.all([
+        api.get("/customers"),
+        api.get("/products"),
+      ]);
+      setCustomers(custRes.data);
+      setProducts(prodRes.data);
+    } catch {
+      setError("Failed to load customers or products.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [custRes, prodRes] = await Promise.all([
-          api.get("/customers"),
-          api.get("/products"),
-        ]);
-        setCustomers(custRes.data);
-        setProducts(prodRes.data);
-      } catch (err) {
-        setError("Failed to load customers or products.");
-      } finally {
-        setLoading(false);
-      }
-    };
     loadData();
   }, []);
 
-  // ── Product row handlers (unchanged) ──────────────────────
   const handleRowChange = (index, field, value) => {
     const updatedRows = [...productRows];
     updatedRows[index][field] = value;
     setProductRows(updatedRows);
+    setIdempotencyKey(crypto.randomUUID());
   };
 
   const addRow = () => {
     setProductRows([...productRows, { ...emptyRow }]);
+    setIdempotencyKey(crypto.randomUUID());
   };
 
   const removeRow = (index) => {
-    if (productRows.length === 1) return;   // always keep at least one row
+    if (productRows.length === 1) return;
     setProductRows(productRows.filter((_, i) => i !== index));
+    setIdempotencyKey(crypto.randomUUID());
   };
 
-  // ── Live total calculation (unchanged) ────────────────────
   const calculateTotal = () => {
     return productRows.reduce((total, row) => {
       const product = products.find((p) => p._id === row.product);
@@ -161,7 +153,6 @@ function CreateSale() {
     }, 0);
   };
 
-  // ── Submit (unchanged) ────────────────────────────────────
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -170,50 +161,53 @@ function CreateSale() {
     if (!selectedCustomer) {
       return setError("Please select a customer.");
     }
-    const hasEmptyProduct = productRows.some((r) => !r.product);
-    if (hasEmptyProduct) {
+    if (productRows.some((r) => !r.product)) {
       return setError("Please select a product for every row.");
     }
 
     setSubmitting(true);
     try {
-      await api.post("/sales", {
-        customer: selectedCustomer,
-        products: productRows.map((r) => ({
-          product:  r.product,
-          quantity: Number(r.quantity),
-        })),
-      });
+      await api.post(
+        "/sales",
+        {
+          customer: selectedCustomer,
+          products: productRows.map((r) => ({
+            product: r.product,
+            quantity: Number(r.quantity),
+          })),
+        },
+        {
+          headers: { "Idempotency-Key": idempotencyKey },
+        }
+      );
 
-      setSuccess("Sold! Inventory updated.");
+      setSuccess("Sale recorded! Inventory updated.");
       setSelectedCustomer("");
       setProductRows([{ ...emptyRow }]);
+      setIdempotencyKey(crypto.randomUUID());
+      await loadData();
     } catch (err) {
-      setError(err.response?.data?.message || "Sail Failed.");
+      setError(err.response?.data?.message || "Sale failed. Please try again.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  // ── Compute order lines for summary (display only) ────────
   const orderLines = productRows
     .filter((row) => row.product && Number(row.quantity) > 0)
     .map((row) => {
       const product = products.find((p) => p._id === row.product);
       if (!product) return null;
       return {
-        name:     product.name,
+        name: product.name,
         quantity: Number(row.quantity),
         subtotal: product.sellingPrice * Number(row.quantity),
       };
     })
     .filter(Boolean);
 
-  // ── Render ─────────────────────────────────────────────────
   return (
     <div className="sale-page">
-
-      {/* ── Page Header ─────────────────────────────────── */}
       <div className="sale-header">
         <h1 className="sale-title">Create Sale</h1>
         <p className="sale-subtitle">
@@ -221,18 +215,12 @@ function CreateSale() {
         </p>
       </div>
 
-      {/* ── Loading Skeletons ────────────────────────────── */}
       {loading && <LoadingSkeleton />}
 
-      {/* ── Main Content ─────────────────────────────────── */}
       {!loading && (
         <form onSubmit={handleSubmit} noValidate>
           <div className="sale-grid">
-
-            {/* ── LEFT COLUMN ─────────────────────────────── */}
             <div className="sale-left">
-
-              {/* Alert banners */}
               {error && (
                 <div className="alert alert--error" role="alert">
                   <FiAlertCircle size={16} aria-hidden="true" />
@@ -246,7 +234,6 @@ function CreateSale() {
                 </div>
               )}
 
-              {/* Customer Card */}
               <div className="sale-card">
                 <div className="card-section-title">
                   <FiUser size={14} aria-hidden="true" />
@@ -255,7 +242,10 @@ function CreateSale() {
                 <select
                   className="form-select"
                   value={selectedCustomer}
-                  onChange={(e) => setSelectedCustomer(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedCustomer(e.target.value);
+                    setIdempotencyKey(crypto.randomUUID());
+                  }}
                   required
                   aria-label="Select customer"
                 >
@@ -268,7 +258,6 @@ function CreateSale() {
                 </select>
               </div>
 
-              {/* Products Card */}
               <div className="sale-card">
                 <div className="card-section-title">
                   <FiPackage size={14} aria-hidden="true" />
@@ -299,19 +288,15 @@ function CreateSale() {
                   Add Another Product
                 </button>
               </div>
-
             </div>
 
-            {/* ── RIGHT COLUMN — ORDER SUMMARY ────────────── */}
             <div className="sale-right">
               <div className="sale-card sale-summary">
-
                 <div className="card-section-title">
                   <FiShoppingCart size={14} aria-hidden="true" />
                   Order Summary
                 </div>
 
-                {/* Line items */}
                 <div className="summary-items">
                   {orderLines.length === 0 ? (
                     <p className="summary-empty">No products selected yet.</p>
@@ -330,7 +315,6 @@ function CreateSale() {
 
                 <div className="summary-divider" />
 
-                {/* Total */}
                 <div className="summary-total-row">
                   <span className="summary-total-label">Total</span>
                   <span className="summary-total-amount">
@@ -338,7 +322,6 @@ function CreateSale() {
                   </span>
                 </div>
 
-                {/* Confirm Sale */}
                 <button
                   type="submit"
                   className="btn-submit"
@@ -346,10 +329,8 @@ function CreateSale() {
                 >
                   {submitting ? "Processing…" : "Confirm Sale"}
                 </button>
-
               </div>
             </div>
-
           </div>
         </form>
       )}
