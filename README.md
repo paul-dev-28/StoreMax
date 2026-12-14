@@ -230,6 +230,7 @@ StoreMax separates client presentation, stateless API orchestration, transaction
 │  Collections:  Users · Products · Customers · Sales · Counters · Idempotency │
 │  Guarantees:   Multi-Document ACID Replica-Set Transactions · Tenant Indexes │
 └──────────────────────────────────────────────────────────────────────────────┘
+```
 
 ### Request & Data Flows
 
