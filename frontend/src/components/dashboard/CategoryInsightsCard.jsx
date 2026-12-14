@@ -1,152 +1,188 @@
-import { useState, useMemo } from "react";
+import { memo, useState, useMemo } from "react";
+import { FiPieChart } from "react-icons/fi";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Tooltip,
+  Legend,
 } from "recharts";
-import { FiGrid, FiAlertTriangle, FiRefreshCw } from "react-icons/fi";
 import SectionCard from "./SectionCard";
 
-// ── Helpers ───────────────────────────────────────────────────
-const formatCurrency = (amount) => `₹${Number(amount).toLocaleString("en-IN")}`;
-
-// ── Tab configuration ────────────────────────────────────────
-// Single source of truth for both tabs — same chart render path,
-// only the dataKey/colour/seriesName differ. Avoids duplicating
-// the chart JSX twice for two structurally similar datasets.
-const TAB_CONFIG = [
-  { key: "inventory", label: "By Stock",   dataKey: "inventoryValue", color: "#2563EB", seriesName: "Inventory Value" },
-  { key: "revenue",   label: "By Revenue", dataKey: "revenue",        color: "#16a34a", seriesName: "Revenue"         },
+const PALETTE = [
+  "#2563EB",
+  "#16a34a",
+  "#f59e0b",
+  "#8b5cf6",
+  "#ec4899",
+  "#0891b2",
+  "#dc2626",
+  "#64748b",
 ];
 
-// ── Custom tooltip ───────────────────────────────────────────
-function ChartTooltip({ active, payload, activeTab }) {
-  if (!active || !payload || !payload.length) return null;
-  const p = payload[0].payload;
+const formatCurrency = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+
+const VIEWS = [
+  { key: "inventory", label: "Inventory" },
+  { key: "revenue",   label: "Revenue" },
+];
+
+function CategoryTooltip({ active, payload, mode }) {
+  if (!active || !payload || payload.length === 0) return null;
+  const item = payload[0].payload;
+
   return (
-    <div className="dash-tooltip">
-      <p className="dash-tooltip-label">{p.label}</p>
-      <p className="dash-tooltip-row">
-        <span className="dash-tooltip-dot" />
-        {activeTab === "inventory" ? "Stock Value" : "Revenue"}{" "}
-        <strong>{formatCurrency(p.value)}</strong>
-      </p>
-      <p className="dash-tooltip-row dash-tooltip-row--muted">
-        {activeTab === "inventory"
-          ? `${p.productCount} ${p.productCount === 1 ? "product" : "products"}`
-          : `${p.unitsSold} units sold`}
-      </p>
+    <div className="min-w-[140px] rounded-lg bg-[#0f172a] px-3 py-2.5 text-[0.8125rem] text-white shadow-[0_8px_20px_rgba(15,23,42,0.25)]">
+      <p className="m-0 mb-1.5 text-[0.8125rem] font-semibold">{item.name}</p>
+      {mode === "inventory" ? (
+        <>
+          <p className="m-0 flex items-center gap-[0.4rem] py-[0.1rem]">
+            <span>Products:</span>
+            <strong>{item.productCount.toLocaleString()}</strong>
+          </p>
+          <p className="m-0 flex items-center gap-[0.4rem] py-[0.1rem] text-xs text-white/60">
+            <span>{item.totalStock.toLocaleString()} units in stock</span>
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="m-0 flex items-center gap-[0.4rem] py-[0.1rem]">
+            <span>Revenue:</span>
+            <strong>{formatCurrency(item.totalRevenue)}</strong>
+          </p>
+          <p className="m-0 flex items-center gap-[0.4rem] py-[0.1rem] text-xs text-white/60">
+            <span>{item.totalSold.toLocaleString()} units sold</span>
+          </p>
+        </>
+      )}
     </div>
   );
 }
 
-// ── CategoryInsightsCard ──────────────────────────────────────
-// inventoryByCategory: [{ _id: category, totalQuantity, inventoryValue, productCount }]
-// revenueByCategory:   [{ _id: category, revenue, unitsSold }]
-// No API calls — both datasets supplied via props from the single dashboard fetch.
-function CategoryInsightsCard({ inventoryByCategory, revenueByCategory, loading, error, onRetry }) {
-  const [activeTab, setActiveTab] = useState("inventory");
+function CategoryInsightsCard({
+  inventoryByCategory = [],
+  revenueByCategory = [],
+  loading = false,
+  error = null,
+  onRetry = null,
+}) {
+  const [view, setView] = useState("inventory");
 
-  const tab = TAB_CONFIG.find((t) => t.key === activeTab);
+  const items = useMemo(() => {
+    const raw =
+      view === "inventory"
+        ? inventoryByCategory || []
+        : revenueByCategory || [];
 
-  const dataset = useMemo(() => {
-    const source = activeTab === "inventory" ? inventoryByCategory : revenueByCategory;
-    return (source || []).map((c) => ({
-      label:        c._id || "Uncategorized",
-      value:        activeTab === "inventory" ? c.inventoryValue : c.revenue,
-      productCount: c.productCount,
-      unitsSold:    c.unitsSold,
+    return raw.map((entry, idx) => ({
+      ...entry,
+      name: entry.category || entry._id || "Uncategorized",
+      productCount: Number(entry.productCount ?? entry.count ?? 0),
+      totalStock: Number(entry.totalStock ?? entry.stock ?? 0),
+      totalRevenue: Number(entry.totalRevenue ?? entry.revenue ?? entry.amount ?? 0),
+      totalSold: Number(entry.totalSold ?? entry.sold ?? entry.unitsSold ?? 0),
+      fill: PALETTE[idx % PALETTE.length],
     }));
-  }, [activeTab, inventoryByCategory, revenueByCategory]);
+  }, [view, inventoryByCategory, revenueByCategory]);
 
-  const hasData = dataset.length > 0;
+  const valueKey = view === "inventory" ? "productCount" : "totalRevenue";
+
+  const hasData = useMemo(
+    () => items.some((entry) => entry[valueKey] > 0),
+    [items, valueKey]
+  );
 
   const tabSwitcher = (
-    <div className="dash-tabs">
-      {TAB_CONFIG.map((t) => (
-        <button
-          key={t.key}
-          className={`dash-tab${activeTab === t.key ? " dash-tab--active" : ""}`}
-          onClick={() => setActiveTab(t.key)}
-          type="button"
-        >
-          {t.label}
-        </button>
-      ))}
+    <div
+      className="flex gap-1 rounded-full border border-[#f1f5f9] bg-[#f8fafc] p-[0.2rem]"
+      role="tablist"
+      aria-label="Category insight view"
+    >
+      {VIEWS.map((v) => {
+        const active = view === v.key;
+        return (
+          <button
+            key={v.key}
+            role="tab"
+            type="button"
+            aria-selected={active}
+            className={`cursor-pointer whitespace-nowrap rounded-full border-none px-3 py-[0.3rem] font-inherit text-xs font-medium outline-none transition-colors duration-[250ms] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#2563EB] ${
+              active
+                ? "bg-white text-[#2563EB] shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
+                : "bg-transparent text-[#64748b] hover:text-[#0f172a]"
+            }`}
+            onClick={() => setView(v.key)}
+          >
+            {v.label}
+          </button>
+        );
+      })}
     </div>
   );
 
+  const emptyMessage =
+    view === "inventory"
+      ? "No product categories yet."
+      : "No category sales recorded yet.";
+
   return (
-    <SectionCard title="Category Insights" Icon={FiGrid} headerRight={tabSwitcher}>
-
-      {loading && (
-        <div className="dash-chart-skeleton shimmer" aria-hidden="true" />
-      )}
-
-      {!loading && error && (
-        <div className="dash-card-error">
-          <FiAlertTriangle size={18} className="error-icon" aria-hidden="true" />
-          <p className="error-message">{error}</p>
-          <button className="retry-btn" onClick={onRetry} type="button">
-            <FiRefreshCw size={13} aria-hidden="true" />
-            Retry
-          </button>
+    <SectionCard
+      title="Category Breakdown"
+      Icon={FiPieChart}
+      headerRight={tabSwitcher}
+      error={error}
+      onRetry={onRetry}
+    >
+      {loading ? (
+        <div
+          className="animate-shimmer h-[260px] w-full rounded-[10px]"
+          aria-hidden="true"
+        />
+      ) : !hasData ? (
+        <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
+          <FiPieChart
+            size={32}
+            className="mb-3 text-[#cbd5e1]"
+            aria-hidden="true"
+          />
+          <p className="m-0 mb-1 text-sm font-semibold text-[#475569]">
+            {emptyMessage}
+          </p>
         </div>
-      )}
-
-      {!loading && !error && !hasData && (
-        <div className="dash-empty-state">
-          <FiGrid className="dash-empty-icon" size={28} aria-hidden="true" />
-          <p className="dash-empty-title">No category data yet</p>
-          <p className="dash-empty-desc">Add products with categories to see this breakdown.</p>
-        </div>
-      )}
-
-      {!loading && !error && hasData && (
-        <div className="dash-chart-wrapper">
+      ) : (
+        <div className="h-[260px] w-full min-w-0">
           <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={dataset} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 12, fill: "#64748b" }}
-                axisLine={{ stroke: "#e2e8f0" }}
-                tickLine={false}
-                interval={0}
-                angle={dataset.length > 5 ? -20 : 0}
-                textAnchor={dataset.length > 5 ? "end" : "middle"}
-                height={dataset.length > 5 ? 48 : 24}
+            <PieChart>
+              <Pie
+                data={items}
+                dataKey={valueKey}
+                nameKey="name"
+                cx="50%"
+                cy="48%"
+                innerRadius={56}
+                outerRadius={88}
+                paddingAngle={2}
+                stroke="#ffffff"
+                strokeWidth={2}
               />
-              <YAxis
-                tick={{ fontSize: 12, fill: "#64748b" }}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={(v) => `₹${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`}
-                width={48}
-              />
-              <Tooltip content={<ChartTooltip activeTab={activeTab} />} cursor={{ fill: "#f8fafc" }} />
+              <Tooltip content={<CategoryTooltip mode={view} />} />
               <Legend
-                verticalAlign="top"
-                align="right"
-                height={28}
+                verticalAlign="bottom"
+                height={32}
                 iconType="circle"
                 iconSize={8}
-                formatter={() => <span className="dash-legend-label">{tab.seriesName}</span>}
+                formatter={(value) => (
+                  <span className="text-[0.8rem] font-medium text-[#475569]">
+                    {value}
+                  </span>
+                )}
               />
-              <Bar
-                dataKey="value"
-                name={tab.seriesName}
-                fill={tab.color}
-                radius={[6, 6, 0, 0]}
-                maxBarSize={48}
-                animationDuration={500}
-                animationEasing="ease-out"
-              />
-            </BarChart>
+            </PieChart>
           </ResponsiveContainer>
         </div>
       )}
-
     </SectionCard>
   );
 }
 
-export default CategoryInsightsCard;
+export default memo(CategoryInsightsCard);

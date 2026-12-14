@@ -1,171 +1,161 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { FiPackage, FiMail, FiLock, FiAlertCircle, FiShield } from "react-icons/fi";
-import api from "../services/api";
-import "./Login.css";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  FiBox,
+  FiMail,
+  FiLock,
+  FiEye,
+  FiEyeOff,
+  FiAlertCircle,
+} from "react-icons/fi";
+import axiosInstance from "../services/api";
 
-function Login() {
+export default function Login() {
   const navigate = useNavigate();
-
-  // Form field state
-  const [email, setEmail]       = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [unverifiedEmail, setUnverifiedEmail] = useState("");
 
-  // UI state
-  const [error, setError]       = useState("");
-  const [loading, setLoading]   = useState(false);
-
-  // Set to true when the backend signals the account is unverified.
-  // Triggers the verify-email action banner instead of a plain error.
-  const [requiresVerify, setRequiresVerify] = useState(false);
-
-  const handleLogin = async (e) => {
-    e.preventDefault();   // prevent page refresh on form submit
-    setError("");          // clear any previous error
-    setRequiresVerify(false);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setUnverifiedEmail("");
     setLoading(true);
 
     try {
-      const response = await api.post("/auth/login", { email, password });
-
-      // Server returns: { message, token, user: { id, name, email } }
-      const { token } = response.data;
-
-      // Save token so the Axios interceptor can attach it to future requests
-      localStorage.setItem("token", token);
-
-      // Redirect to dashboard
+      const res = await axiosInstance.post("/auth/login", { email, password });
+      localStorage.setItem("token", res.data.token);
+      if (res.data.user) {
+        localStorage.setItem("user", JSON.stringify(res.data.user));
+      }
       navigate("/dashboard");
     } catch (err) {
       const data = err.response?.data;
-
-      // Backend sets requiresVerify: true when isVerified === false.
-      // Show an actionable banner instead of a plain error message.
+      setError(data?.message || "Failed to sign in.");
       if (data?.requiresVerify) {
-        setRequiresVerify(true);
-        return;
+        setUnverifiedEmail(data.email || email);
       }
-
-      const message = data?.message || "Login failed. Please try again.";
-      setError(message);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="login-page">
-      <div className="login-card">
-
-        {/* ── Brand ─────────────────────────────────────── */}
-        <div className="login-brand">
-          <div className="brand-icon-wrapper">
-            <FiPackage size={24} aria-hidden="true" />
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#f8fafc] px-4 py-8">
+      <div className="w-full max-w-[420px] rounded-3xl border border-[#e2e8f0] bg-white p-8 shadow-[0_10px_30px_rgba(15,23,42,0.06)] max-[480px]:p-6">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <div className="mb-4 flex h-13 w-13 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-[0_8px_20px_rgba(37,99,235,0.3)]">
+            <FiBox size={26} />
           </div>
-          <h1 className="login-app-name">StoreMax</h1>
-          <p className="login-tagline">Sign in to manage inventory and sales.</p>
+          <h1 className="m-0 text-2xl font-bold tracking-[-0.02em] text-[#0f172a]">
+            StoreMax
+          </h1>
+          <p className="m-0 mt-1.5 text-sm text-[#64748b]">
+            Sign in to your account to continue.
+          </p>
         </div>
 
-        {/* ── Unverified Account Banner ──────────────────── */}
-        {/* Shown instead of the plain error when the account needs         */}
-        {/* email verification. Gives the user two clear actions.           */}
-        {requiresVerify && (
-          <div className="login-verify-banner" role="alert">
-            <div className="login-verify-banner-header">
-              <FiShield size={16} aria-hidden="true" />
-              Email verification required
-            </div>
-            <p className="login-verify-banner-body">
-              Your account has not been verified yet. Please check your inbox
-              for the verification code.
-            </p>
-            <div className="login-verify-banner-actions">
-              <Link
-                to={`/verify-email?email=${encodeURIComponent(email)}`}
-                className="login-verify-btn"
-              >
-                Verify Email
-              </Link>
+        {error && (
+          <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-3 text-sm text-[#dc2626]">
+            <FiAlertCircle size={17} className="mt-0.5 shrink-0" />
+            <div className="flex-1">
+              <span>{error}</span>
+              {unverifiedEmail && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate("/verify-email", { state: { email: unverifiedEmail } })
+                  }
+                  className="ml-1.5 cursor-pointer border-none bg-transparent p-0 font-semibold text-[#2563EB] underline"
+                >
+                  Verify now
+                </button>
+              )}
             </div>
           </div>
         )}
 
-        {/* ── Plain Error Alert ──────────────────────────── */}
-        {error && !requiresVerify && (
-          <div className="login-error" role="alert">
-            <FiAlertCircle size={16} aria-hidden="true" />
-            {error}
-          </div>
-        )}
-
-        {/* ── Form ──────────────────────────────────────── */}
-        <form className="login-form" onSubmit={handleLogin} noValidate>
-
-          <div className="form-field">
-            <label className="form-label" htmlFor="login-email">Email</label>
-            <div className="input-wrapper">
-              <FiMail className="input-icon" size={16} aria-hidden="true" />
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+              Email
+            </label>
+            <div className="relative">
+              <FiMail
+                size={16}
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#94a3b8]"
+              />
               <input
-                id="login-email"
-                className="login-input"
                 type="email"
-                placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
                 required
-                autoComplete="email"
+                className="w-full rounded-xl border border-[#e2e8f0] bg-white py-2.5 pr-3.5 pl-10 text-sm text-[#0f172a] outline-none transition-colors focus:border-[#2563EB]"
               />
             </div>
           </div>
 
-          <div className="form-field">
-            <label className="form-label" htmlFor="login-password">Password</label>
-            <div className="input-wrapper">
-              <FiLock className="input-icon" size={16} aria-hidden="true" />
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="text-sm font-medium text-[#334155]">
+                Password
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-xs font-medium text-[#2563EB] no-underline hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
+            <div className="relative">
+              <FiLock
+                size={16}
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#94a3b8]"
+              />
               <input
-                id="login-password"
-                className="login-input"
-                type="password"
-                placeholder="Enter your password"
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
                 required
-                autoComplete="current-password"
+                className="w-full rounded-xl border border-[#e2e8f0] bg-white py-2.5 pr-10 pl-10 text-sm text-[#0f172a] outline-none transition-colors focus:border-[#2563EB]"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer border-none bg-transparent p-1 text-[#94a3b8] transition-colors hover:text-[#475569]"
+              >
+                {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
+              </button>
             </div>
-          </div>
-
-          {/* Forgot password — sits between the password field and button */}
-          <div className="login-forgot-row">
-            <Link to="/forgot-password" className="login-link login-forgot-link">
-              Forgot password?
-            </Link>
           </div>
 
           <button
-            className="login-btn"
             type="submit"
             disabled={loading}
+            className="mt-2 w-full cursor-pointer rounded-full border-none bg-[#2563EB] py-3 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(37,99,235,0.28)] transition-colors hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? "Signing in…" : "Sign In"}
+            {loading ? "Signing In..." : "Sign In"}
           </button>
-
         </form>
 
-        {/* ── Footer ────────────────────────────────────── */}
-        <p className="login-footer">
-          Don't have an account?{" "}
-          <Link to="/register" className="login-link">Register</Link>
+        <p className="m-0 mt-6 text-center text-sm text-[#64748b]">
+          Don&apos;t have an account?{" "}
+          <Link
+            to="/register"
+            className="font-semibold text-[#2563EB] no-underline hover:underline"
+          >
+            Create Account
+          </Link>
         </p>
-
       </div>
 
-      {/* ── Copyright ─────────────────────────────────── */}
-      <p className="login-copyright">
-        StoreMax &copy; 2026
-      </p>
+      <p className="mt-6 text-xs text-[#94a3b8]">StoreMax © 2026</p>
     </div>
   );
 }
-
-export default Login;

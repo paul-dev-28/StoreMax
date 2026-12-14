@@ -1,226 +1,186 @@
-import { useState, useEffect, useMemo } from "react";
-import { FiAlertTriangle, FiRefreshCw } from "react-icons/fi";
-import api from "../services/api";
-import { CARD_CONFIG, KpiCard, KpiSkeletonCard } from "../components/dashboard/KpiCard";
+import { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
+import { FiPlus, FiRefreshCw } from "react-icons/fi";
+import axiosInstance from "../services/api";
+import {
+  KpiCard,
+  KpiSkeletonCard,
+  CARD_CONFIG,
+} from "../components/dashboard/KpiCard";
 import InsightsStrip from "../components/dashboard/InsightsStrip";
 import RevenueTrendCard from "../components/dashboard/RevenueTrendCard";
-import SummaryMetricsCard from "../components/dashboard/SummaryMetricsCard";
-import TopProductsCard from "../components/dashboard/TopProductsCard";
 import CategoryInsightsCard from "../components/dashboard/CategoryInsightsCard";
+import TopProductsCard from "../components/dashboard/TopProductsCard";
 import TopCustomersCard from "../components/dashboard/TopCustomersCard";
-import RecentActivityCard from "../components/dashboard/RecentActivityCard";
+import SummaryMetricsCard from "../components/dashboard/SummaryMetricsCard";
 import LowStockCard from "../components/dashboard/LowStockCard";
-import "./Dashboard.css";
+import RecentActivityCard from "../components/dashboard/RecentActivityCard";
 
-// ── Dashboard ─────────────────────────────────────────────────
-// Page orchestrator only — fetches data and composes the reusable
-// dashboard widgets. All presentation, chart logic, and per-widget
-// empty/loading/error handling lives inside the components themselves.
-function Dashboard() {
-  const [kpiStats, setKpiStats]     = useState(null); // /analytics/dashboard
-  const [chartData, setChartData]   = useState(null); // /analytics/charts
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError]           = useState("");
-  const [lastUpdated, setLastUpdated] = useState(null);
+export default function Dashboard() {
+  const [kpis, setKpis] = useState(null);
+  const [charts, setCharts] = useState(null);
+  const [loadingKpis, setLoadingKpis] = useState(true);
+  const [loadingCharts, setLoadingCharts] = useState(true);
+  const [kpiError, setKpiError] = useState(null);
+  const [chartError, setChartError] = useState(null);
 
-  // Single combined fetch — both endpoints requested in parallel via
-  // Promise.all. Used for both the initial mount and the manual refresh
-  // button, so there is exactly one code path for loading dashboard data.
-  const fetchDashboard = async () => {
-    if (!isInitialLoading) setRefreshing(true);
-    setError("");
-
+  const fetchKpis = useCallback(async () => {
+    setLoadingKpis(true);
+    setKpiError(null);
     try {
-      const [statsRes, chartsRes] = await Promise.all([
-        api.get("/analytics/dashboard"),
-        api.get("/analytics/charts"),
-      ]);
-      setKpiStats(statsRes.data);
-      setChartData(chartsRes.data);
-      setLastUpdated(new Date());
+      const res = await axiosInstance.get("/analytics/dashboard");
+      setKpis(res.data);
     } catch (err) {
-      setError("Failed to load dashboard analytics.");
+      setKpiError(err.response?.data?.message || "Failed to load summary KPIs.");
     } finally {
-      setIsInitialLoading(false);
-      setRefreshing(false);
+      setLoadingKpis(false);
     }
-  };
+  }, []);
 
-  // Run once on mount — same pattern as every other page in the app
+  const fetchCharts = useCallback(async () => {
+    setLoadingCharts(true);
+    setChartError(null);
+    try {
+      const res = await axiosInstance.get("/analytics/charts");
+      setCharts(res.data);
+    } catch (err) {
+      setChartError(err.response?.data?.message || "Failed to load analytics.");
+    } finally {
+      setLoadingCharts(false);
+    }
+  }, []);
+
   useEffect(() => {
-    fetchDashboard();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Memoized derived values ────────────────────────────────
-  // Composed once per chartData change, not on every render (e.g. the
-  // refresh-spinner toggle), so SummaryMetricsCard doesn't see a new
-  // object reference unless the underlying data actually changed.
-  const summaryData = useMemo(() => {
-    if (!chartData) return null;
-    return {
-      todayStats:     chartData.todayStats,
-      monthStats:     chartData.monthStats,
-      orderStats:     chartData.orderStats,
-      inventoryStats: chartData.inventoryStats,
-    };
-  }, [chartData]);
-
-  const formattedLastUpdated = useMemo(() => {
-    if (!lastUpdated) return null;
-    return lastUpdated.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-  }, [lastUpdated]);
-
-  // True only when the very first load attempt has finished and failed,
-  // leaving nothing to display. A failed *refresh* (data already loaded)
-  // does not hit this branch — stale data stays visible with a small banner.
-  const hasNoData = !kpiStats && !chartData;
+    fetchKpis();
+    fetchCharts();
+  }, [fetchKpis, fetchCharts]);
 
   return (
-    <div className="dashboard-page">
-
-      {/* ── Page Header ───────────────────────────────── */}
-      <div className="dashboard-header-row">
-        <div className="dashboard-header">
-          <h1 className="dashboard-title">Dashboard</h1>
-          <p className="dashboard-subtitle">
-            Overview of your inventory, customers and sales
+    <div className="mx-auto max-w-[1280px] px-6 py-8 max-[640px]:px-4">
+      {/* Header */}
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="m-0 text-[1.625rem] font-bold tracking-[-0.025em] text-[#0f172a]">
+            Dashboard
+          </h1>
+          <p className="m-0 mt-1 text-sm text-[#64748b]">
+            Overview of your inventory, customers, and sales performance
           </p>
         </div>
 
-        <div className="dashboard-header-actions">
-          {formattedLastUpdated && (
-            <span className="dashboard-updated">Updated {formattedLastUpdated}</span>
-          )}
+        <div className="flex items-center gap-2.5">
           <button
-            className="dashboard-refresh-btn"
-            onClick={fetchDashboard}
-            disabled={isInitialLoading || refreshing}
             type="button"
-            aria-label="Refresh dashboard"
+            onClick={() => {
+              fetchKpis();
+              fetchCharts();
+            }}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#e2e8f0] bg-white px-4 py-2.5 text-sm font-medium text-[#475569] transition-colors hover:bg-[#f8fafc] hover:text-[#0f172a]"
           >
-            <FiRefreshCw
-              size={14}
-              className={refreshing ? "dashboard-refresh-spin" : ""}
-              aria-hidden="true"
-            />
+            <FiRefreshCw size={14} />
             Refresh
           </button>
+          <Link
+            to="/create-sale"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#2563EB] px-5 py-2.5 text-sm font-semibold text-white no-underline shadow-[0_4px_14px_rgba(37,99,235,0.28)] transition-colors hover:bg-[#1d4ed8]"
+          >
+            <FiPlus size={16} />
+            New Sale
+          </Link>
         </div>
       </div>
 
-      {/* ── Full-page error — only when nothing has ever loaded ──── */}
-      {!isInitialLoading && error && hasNoData && (
-        <div className="error-card" role="alert">
-          <FiAlertTriangle size={20} className="error-icon" aria-hidden="true" />
-          <p className="error-message">{error}</p>
-          <button className="retry-btn" onClick={fetchDashboard} type="button">
-            <FiRefreshCw size={14} aria-hidden="true" />
-            Try Again
-          </button>
-        </div>
-      )}
-
-      {/* ── Stale-data banner — refresh failed, but old data remains ── */}
-      {error && !hasNoData && (
-        <div className="dashboard-stale-banner" role="alert">
-          <FiAlertTriangle size={15} aria-hidden="true" />
-          Couldn't refresh — showing previously loaded data.
-        </div>
-      )}
-
-      {/* ── Main Content — rendered once, props carry loading state ── */}
-      {!(error && hasNoData) && (
-        <>
-
-          {/* ── KPI Row (existing 5 cards) ───────────────── */}
-          <div className="stats-grid">
-            {isInitialLoading ? (
-              Array.from({ length: 5 }).map((_, i) => <KpiSkeletonCard key={i} />)
-            ) : (
-              CARD_CONFIG.map(({ key, label, Icon, iconVariant, format, warnIfPositive }) => (
+      {/* Row 1: 5 Equal-Width & Equal-Height KPI Cards */}
+      <div className="mb-6 grid grid-cols-5 items-stretch gap-4 max-[1100px]:grid-cols-3 max-[640px]:grid-cols-2 max-[420px]:grid-cols-1">
+        {loadingKpis
+          ? CARD_CONFIG.map((cfg) => <KpiSkeletonCard key={cfg.key} />)
+          : CARD_CONFIG.map((cfg) => {
+              const raw = kpis?.[cfg.key] ?? 0;
+              return (
                 <KpiCard
-                  key={key}
-                  label={label}
-                  value={format(kpiStats[key])}
-                  rawValue={kpiStats[key]}
-                  Icon={Icon}
-                  iconVariant={iconVariant}
-                  warnIfPositive={warnIfPositive}
+                  key={cfg.key}
+                  label={cfg.label}
+                  value={cfg.format(raw)}
+                  rawValue={raw}
+                  Icon={cfg.Icon}
+                  iconVariant={cfg.iconVariant}
+                  warnIfPositive={cfg.warnIfPositive}
                 />
-              ))
-            )}
-          </div>
+              );
+            })}
+      </div>
 
-          {/* ── Insights Strip ────────────────────────────── */}
-          <InsightsStrip data={chartData} loading={isInitialLoading} />
-
-          {/* ── Revenue Trend + Summary Metrics ──────────── */}
-          <div className="dashboard-grid-primary">
-            <RevenueTrendCard
-              revenueTrend={chartData?.revenueTrend}
-              monthlyRevenue={chartData?.monthlyRevenue}
-              loading={isInitialLoading}
-              error={null}
-              onRetry={fetchDashboard}
-            />
-            <SummaryMetricsCard
-              data={summaryData}
-              loading={isInitialLoading}
-              error={null}
-              onRetry={fetchDashboard}
-            />
-          </div>
-
-          {/* ── Top Products + Category Insights ─────────── */}
-          <div className="dashboard-grid-secondary">
-            <TopProductsCard
-              topSelling={chartData?.topSelling}
-              highestRevenue={chartData?.highestRevenue}
-              slowMoving={chartData?.slowMoving}
-              loading={isInitialLoading}
-              error={null}
-              onRetry={fetchDashboard}
-            />
-            <CategoryInsightsCard
-              inventoryByCategory={chartData?.inventoryByCategory}
-              revenueByCategory={chartData?.revenueByCategory}
-              loading={isInitialLoading}
-              error={null}
-              onRetry={fetchDashboard}
-            />
-          </div>
-
-          {/* ── Top Customers + Recent Activity ──────────── */}
-          <div className="dashboard-grid-secondary">
-            <TopCustomersCard
-              topCustomers={chartData?.topCustomers}
-              loading={isInitialLoading}
-              error={null}
-              onRetry={fetchDashboard}
-            />
-            <RecentActivityCard
-              recentSales={chartData?.recentSales}
-              recentCustomers={chartData?.recentCustomers}
-              loading={isInitialLoading}
-              error={null}
-              onRetry={fetchDashboard}
-            />
-          </div>
-
-          {/* ── Low Stock Alert (full width) ─────────────── */}
-          <LowStockCard
-            lowStockList={chartData?.lowStockList}
-            loading={isInitialLoading}
-            error={null}
-            onRetry={fetchDashboard}
-          />
-
-        </>
+      {kpiError && (
+        <div className="mb-6 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#dc2626]">
+          {kpiError}
+        </div>
       )}
 
+      {/* Row 2: 4 Equal-Height Insight Chips */}
+      <InsightsStrip data={charts} loading={loadingCharts} />
+
+      {/* Row 3: Revenue Trend + Category Breakdown (Matched Row Height) */}
+      <div className="mb-6 grid grid-cols-[1.65fr_1fr] items-stretch gap-6 max-[960px]:grid-cols-1">
+        <RevenueTrendCard
+          revenueTrend={charts?.revenueTrend}
+          monthlyRevenue={charts?.monthlyRevenue}
+          loading={loadingCharts}
+          error={chartError}
+          onRetry={fetchCharts}
+        />
+        <CategoryInsightsCard
+          inventoryByCategory={charts?.inventoryByCategory}
+          revenueByCategory={charts?.revenueByCategory}
+          loading={loadingCharts}
+          error={chartError}
+          onRetry={fetchCharts}
+        />
+      </div>
+
+      {/* Row 4: Product Performance + Top Customers (50/50 Split, Matched Height) */}
+      <div className="mb-6 grid grid-cols-2 items-stretch gap-6 max-[960px]:grid-cols-1">
+        <TopProductsCard
+          topSelling={charts?.topSelling}
+          highestRevenue={charts?.highestRevenue}
+          slowMoving={charts?.slowMoving}
+          loading={loadingCharts}
+          error={chartError}
+          onRetry={fetchCharts}
+        />
+        <TopCustomersCard
+          topCustomers={charts?.topCustomers}
+          loading={loadingCharts}
+          error={chartError}
+          onRetry={fetchCharts}
+        />
+      </div>
+
+      {/* Row 5: Key Metrics + Low Stock Alerts (50/50 Split, Matched Height) */}
+      <div className="mb-6 grid grid-cols-2 items-stretch gap-6 max-[960px]:grid-cols-1">
+        <SummaryMetricsCard
+          data={charts}
+          loading={loadingCharts}
+          error={chartError}
+          onRetry={fetchCharts}
+        />
+        <LowStockCard
+          items={charts?.lowStockList}
+          products={charts?.lowStockList}
+          lowStockList={charts?.lowStockList}
+          loading={loadingCharts}
+          error={chartError}
+          onRetry={fetchCharts}
+        />
+      </div>
+
+      {/* Row 6: Full-Width Recent Activity */}
+      <RecentActivityCard
+        recentSales={charts?.recentSales}
+        recentCustomers={charts?.recentCustomers}
+        loading={loadingCharts}
+        error={chartError}
+        onRetry={fetchCharts}
+      />
     </div>
   );
 }
-
-export default Dashboard;

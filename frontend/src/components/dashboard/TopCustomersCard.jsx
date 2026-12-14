@@ -1,119 +1,119 @@
-import { useMemo } from "react";
+import { memo } from "react";
+import { FiUsers } from "react-icons/fi";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
 } from "recharts";
-import { FiUsers, FiAlertTriangle, FiRefreshCw } from "react-icons/fi";
 import SectionCard from "./SectionCard";
 
-// ── Helpers ───────────────────────────────────────────────────
-const formatCurrency = (amount) => `₹${Number(amount).toLocaleString("en-IN")}`;
+const formatCurrency = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
+const truncateLabel = (name) =>
+  name.length > 16 ? `${name.slice(0, 15)}…` : name;
 
-const truncate = (str, max = 16) => (str.length > max ? `${str.slice(0, max)}…` : str);
+function CustomersTooltip({ active, payload }) {
+  if (!active || !payload || payload.length === 0) return null;
+  const item = payload[0].payload;
 
-// ── Custom tooltip ───────────────────────────────────────────
-function ChartTooltip({ active, payload }) {
-  if (!active || !payload || !payload.length) return null;
-  const p = payload[0].payload;
   return (
-    <div className="dash-tooltip">
-      <p className="dash-tooltip-label">{p.name}</p>
-      <p className="dash-tooltip-row">
-        <span className="dash-tooltip-dot" />
-        Total Spent <strong>{formatCurrency(p.totalSpent)}</strong>
+    <div className="min-w-[140px] rounded-lg bg-[#0f172a] px-3 py-2.5 text-[0.8125rem] text-white shadow-[0_8px_20px_rgba(15,23,42,0.25)]">
+      <p className="m-0 mb-1.5 text-[0.8125rem] font-semibold">{item.name}</p>
+      <p className="m-0 flex items-center gap-[0.4rem] py-[0.1rem]">
+        <span>Total Spent:</span>
+        <strong>{formatCurrency(item.totalSpent)}</strong>
       </p>
-      <p className="dash-tooltip-row dash-tooltip-row--muted">
-        {p.orderCount} {p.orderCount === 1 ? "order" : "orders"}
+      <p className="m-0 flex items-center gap-[0.4rem] py-[0.1rem] text-xs text-white/60">
+        <span>
+          {item.orderCount} {item.orderCount === 1 ? "order" : "orders"}
+        </span>
       </p>
     </div>
   );
 }
 
-// ── TopCustomersCard ──────────────────────────────────────────
-// topCustomers: [{ _id, name, totalSpent, orderCount }]
-// No API calls — data supplied via props from the single dashboard fetch.
-function TopCustomersCard({ topCustomers, loading, error, onRetry }) {
-  const dataset = useMemo(
-    () => (topCustomers || []).map((c) => ({ ...c, label: truncate(c.name) })),
-    [topCustomers]
-  );
-
-  const hasData = dataset.length > 0;
-
+function TopCustomersCard({
+  topCustomers = [],
+  loading = false,
+  error = null,
+  onRetry = null,
+}) {
   return (
-    <SectionCard title="Top Customers" Icon={FiUsers}>
-
-      {loading && (
-        <div className="dash-chart-skeleton shimmer" aria-hidden="true" />
-      )}
-
-      {!loading && error && (
-        <div className="dash-card-error">
-          <FiAlertTriangle size={18} className="error-icon" aria-hidden="true" />
-          <p className="error-message">{error}</p>
-          <button className="retry-btn" onClick={onRetry} type="button">
-            <FiRefreshCw size={13} aria-hidden="true" />
-            Retry
-          </button>
+    <SectionCard
+      title="Top Customers"
+      Icon={FiUsers}
+      error={error}
+      onRetry={onRetry}
+    >
+      {loading ? (
+        <div
+          className="animate-shimmer h-[260px] w-full rounded-[10px]"
+          aria-hidden="true"
+        />
+      ) : topCustomers.length === 0 ? (
+        <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
+          <FiUsers
+            size={32}
+            className="mb-3 text-[#cbd5e1]"
+            aria-hidden="true"
+          />
+          <p className="m-0 mb-1 text-sm font-semibold text-[#475569]">
+            No customer purchases yet.
+          </p>
+          <p className="m-0 text-[0.8125rem] text-[#94a3b8]">
+            Top spenders will appear here as sales are recorded.
+          </p>
         </div>
-      )}
-
-      {!loading && !error && !hasData && (
-        <div className="dash-empty-state">
-          <FiUsers className="dash-empty-icon" size={28} aria-hidden="true" />
-          <p className="dash-empty-title">No customer spending yet</p>
-          <p className="dash-empty-desc">Top spenders appear here once orders are recorded.</p>
-        </div>
-      )}
-
-      {!loading && !error && hasData && (
-        <div className="dash-chart-wrapper">
-            <ResponsiveContainer
-              width="100%"
-              height={300}
-            >
+      ) : (
+        <div className="w-full">
+          <ResponsiveContainer width="100%" height={260}>
             <BarChart
-              data={dataset}
+              data={topCustomers}
               layout="vertical"
-              barCategoryGap="30%"
-              margin={{
-                top: 20,
-               right: 20,
-               left: 10,
-                bottom: 10,
-              }}
-              >
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" horizontal={false} />
+              margin={{ top: 4, right: 16, left: 0, bottom: 0 }}
+            >
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="#f1f5f9"
+                horizontal={false}
+              />
               <XAxis
                 type="number"
-                tick={{ fontSize: 12, fill: "#64748b" }}
+                tickFormatter={(v) =>
+                  `₹${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`
+                }
+                tick={{ fontSize: 11, fill: "#94a3b8" }}
                 axisLine={{ stroke: "#e2e8f0" }}
                 tickLine={false}
-                tickFormatter={(v) => `₹${v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v}`}
               />
               <YAxis
                 type="category"
-                dataKey="label"
+                dataKey="name"
+                tickFormatter={truncateLabel}
                 tick={{ fontSize: 12, fill: "#374151" }}
                 axisLine={false}
                 tickLine={false}
-                width={120}
+                width={118}
               />
-              <Tooltip content={<ChartTooltip />} cursor={{ fill: "#f8fafc" }} />
+              <Tooltip
+                cursor={{ fill: "#f8fafc" }}
+                content={<CustomersTooltip />}
+              />
               <Bar
                 dataKey="totalSpent"
-                fill="#2563EB"
+                fill="#2563eb"
                 radius={[0, 6, 6, 0]}
-                maxBarSize={22}
-                animationDuration={500}
-                animationEasing="ease-out"
+                maxBarSize={26}
               />
             </BarChart>
           </ResponsiveContainer>
         </div>
       )}
-
     </SectionCard>
   );
 }
 
-export default TopCustomersCard;
+export default memo(TopCustomersCard);

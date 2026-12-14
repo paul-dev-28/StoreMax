@@ -10,9 +10,7 @@ import {
 } from "react-icons/fi";
 import api from "../services/api";
 import generateInvoicePdf from "../utils/generateInvoicePdf";
-import "./InvoiceDetail.css";
 
-// ── Helpers ───────────────────────────────────────────────────
 const formatCurrency = (amount) =>
   `₹${Number(amount).toLocaleString("en-IN")}`;
 
@@ -27,7 +25,12 @@ const formatDateTime = (iso) => {
   });
 };
 
-// ── InvoiceDetail ─────────────────────────────────────────────
+const STATUS_BADGE_STYLES = {
+  paid:    "bg-[#dcfce7] text-[#16a34a]",
+  partial: "bg-[#fef9c3] text-[#a16207]",
+  due:     "bg-[#fee2e2] text-[#dc2626]",
+};
+
 function InvoiceDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -60,8 +63,6 @@ function InvoiceDetail() {
     fetchInvoice();
   }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Navigate back to the customer's detail page (uses customer._id from
-  // the loaded sale). Falls back to /customers if sale is unavailable.
   const handleBack = () => {
     if (sale?.customer?._id) {
       navigate(`/customers/${sale.customer._id}`);
@@ -70,60 +71,71 @@ function InvoiceDetail() {
     }
   };
 
-  // ── Render: Loading ────────────────────────────────────────
+  const backBtnClass =
+    "inline-flex cursor-pointer items-center gap-[0.4rem] rounded-full border border-[#e2e8f0] bg-transparent px-4 py-[0.45rem] font-inherit text-sm font-medium text-[#64748b] outline-none transition-colors duration-200 hover:border-[#cbd5e1] hover:bg-[#f1f5f9] hover:text-[#0f172a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]";
+
   if (loading) {
     return (
-      <div className="id-page">
-        <div className="id-top-bar">
-          <button className="id-back-btn" onClick={() => navigate("/customers")}>
+      <div className="mx-auto max-w-[860px] px-10 max-[900px]:px-6 max-[640px]:px-4">
+        <div className="mb-6 flex items-center justify-between">
+          <button className={backBtnClass} onClick={() => navigate("/customers")}>
             <FiArrowLeft size={16} aria-hidden="true" />
             Back
           </button>
         </div>
 
-        <div className="id-invoice-card">
-          {/* Header skeleton */}
-          <div className="id-skeleton-header">
-            <div className="skeleton-cell skeleton-cell--wide shimmer"
-              style={{ height: "1.75rem", marginBottom: "0.5rem" }} />
-            <div className="skeleton-cell skeleton-cell--medium shimmer"
-              style={{ height: "0.875rem" }} />
+        <div className="overflow-hidden rounded-[18px] border border-[#e2e8f0] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+          <div className="bg-[#f1f5f9] px-7 pt-7 pb-6">
+            <div className="animate-shimmer mb-2 h-7 w-[160px] rounded-[6px]" />
+            <div className="animate-shimmer h-3.5 w-[110px] rounded-[6px]" />
           </div>
 
-          <div className="id-skeleton-divider" />
+          <div className="h-px bg-[#e2e8f0]" />
 
-          {/* Meta + customer skeleton */}
-          <div className="id-skeleton-meta">
+          <div className="grid grid-cols-3 gap-6 px-7 py-6">
             {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="id-skeleton-field">
-                <div className="skeleton-cell skeleton-cell--short shimmer"
-                  style={{ height: "0.75rem", marginBottom: "0.375rem" }} />
-                <div className="skeleton-cell skeleton-cell--medium shimmer"
-                  style={{ height: "0.9375rem" }} />
+              <div key={i} className="flex flex-col">
+                <div className="animate-shimmer mb-1.5 h-3 w-[70px] rounded-[6px]" />
+                <div className="animate-shimmer h-[0.9375rem] w-[110px] rounded-[6px]" />
               </div>
             ))}
           </div>
 
-          <div className="id-skeleton-divider" />
+          <div className="h-px bg-[#e2e8f0]" />
 
-          {/* Table skeleton */}
-          <div className="table-container">
-            <table className="id-items-table">
+          <div className="overflow-x-auto overflow-hidden border-t border-b border-[#e2e8f0] bg-white">
+            <table className="w-full min-w-[480px] border-collapse">
               <thead>
                 <tr>
-                  <th>Product</th>
-                  <th>Qty</th>
-                  <th>Unit Price</th>
-                  <th>Subtotal</th>
+                  <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                    Product
+                  </th>
+                  <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                    Qty
+                  </th>
+                  <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                    Unit Price
+                  </th>
+                  <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                    Subtotal
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <tr className="skeleton-row" key={i} aria-hidden="true">
-                    <td><div className="skeleton-cell skeleton-cell--long shimmer" /></td>
-                    <td><div className="skeleton-cell skeleton-cell--short shimmer" /></td>
-                    <td><div className="skeleton-cell skeleton-cell--medium shimmer" /></td>
-                    <td><div className="skeleton-cell skeleton-cell--medium shimmer" /></td>
+                  <tr key={i} aria-hidden="true">
+                    <td className="border-b border-[#f1f5f9] px-5 py-4">
+                      <div className="animate-shimmer h-[18px] w-[220px] rounded-[6px]" />
+                    </td>
+                    <td className="border-b border-[#f1f5f9] px-5 py-4">
+                      <div className="animate-shimmer h-[18px] w-[70px] rounded-[6px]" />
+                    </td>
+                    <td className="border-b border-[#f1f5f9] px-5 py-4">
+                      <div className="animate-shimmer h-[18px] w-[110px] rounded-[6px]" />
+                    </td>
+                    <td className="border-b border-[#f1f5f9] px-5 py-4">
+                      <div className="animate-shimmer h-[18px] w-[110px] rounded-[6px]" />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -134,20 +146,31 @@ function InvoiceDetail() {
     );
   }
 
-  // ── Render: Error ──────────────────────────────────────────
   if (error) {
     return (
-      <div className="id-page">
-        <div className="id-top-bar">
-          <button className="id-back-btn" onClick={() => navigate("/customers")}>
+      <div className="mx-auto max-w-[860px] px-10 max-[900px]:px-6 max-[640px]:px-4">
+        <div className="mb-6 flex items-center justify-between">
+          <button className={backBtnClass} onClick={() => navigate("/customers")}>
             <FiArrowLeft size={16} aria-hidden="true" />
             Back to Customers
           </button>
         </div>
-        <div className="error-card" role="alert">
-          <FiAlertTriangle size={20} className="error-icon" aria-hidden="true" />
-          <p className="error-message">{error}</p>
-          <button className="retry-btn" onClick={fetchInvoice}>
+        <div
+          className="mb-6 flex items-center gap-3.5 rounded-xl border border-[#fecaca] bg-white px-6 py-5"
+          role="alert"
+        >
+          <FiAlertTriangle
+            size={20}
+            className="shrink-0 text-[#dc2626]"
+            aria-hidden="true"
+          />
+          <p className="m-0 flex-1 text-[0.9375rem] font-medium text-[#0f172a]">
+            {error}
+          </p>
+          <button
+            className="inline-flex shrink-0 cursor-pointer items-center gap-[0.4rem] rounded-full border border-[#d1d5db] bg-transparent px-4 py-[0.45rem] font-inherit text-sm font-medium text-[#374151] transition-colors duration-[250ms] hover:border-[#9ca3af] hover:bg-[#f8fafc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB]"
+            onClick={fetchInvoice}
+          >
             <FiRefreshCw size={14} aria-hidden="true" />
             Try Again
           </button>
@@ -156,24 +179,21 @@ function InvoiceDetail() {
     );
   }
 
-  // Derived values computed once from loaded sale
   const invoiceLabel = sale.invoiceNumber || `#${sale._id.slice(-6).toUpperCase()}`;
   const totalQty     = sale.products.reduce((sum, item) => sum + item.quantity, 0);
   const status       = sale.paymentStatus || "paid";
 
-  // ── Render: Content ────────────────────────────────────────
   return (
-    <div className="id-page">
-
-      {/* ── Top bar: back + download ───────────────────── */}
-      <div className="id-top-bar">
-        <button className="id-back-btn" onClick={handleBack} aria-label="Back to customer">
+    <div className="mx-auto max-w-[860px] px-10 max-[900px]:px-6 max-[640px]:px-4 print:max-w-full print:p-0">
+      {/* Top bar: back + download */}
+      <div className="mb-6 flex items-center justify-between print:hidden">
+        <button className={backBtnClass} onClick={handleBack} aria-label="Back to customer">
           <FiArrowLeft size={16} aria-hidden="true" />
           Back to Customer
         </button>
 
         <button
-          className="id-download-btn"
+          className="inline-flex cursor-pointer items-center gap-[0.45rem] rounded-full border-none bg-[#2563EB] px-5 py-[0.55rem] font-inherit text-[0.9rem] font-semibold text-white outline-none transition-all duration-[250ms] hover:scale-[1.02] hover:bg-[#1D4ED8] hover:shadow-[0_4px_12px_rgba(79,70,229,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] motion-reduce:transform-none motion-reduce:transition-none"
           onClick={() => generateInvoicePdf(sale)}
           aria-label="Download PDF invoice"
         >
@@ -182,64 +202,93 @@ function InvoiceDetail() {
         </button>
       </div>
 
-      {/* ── Invoice Card ───────────────────────────────── */}
-      <div className="id-invoice-card">
-
-        {/* ── Invoice header ──────────────────────────── */}
-        <div className="id-invoice-header">
-          <div className="id-invoice-header-left">
-            <div className="id-store-name">StoreMax</div>
-            <div className="id-store-tagline">Inventory &amp; Sales Management System</div>
+      {/* Invoice Card */}
+      <div className="overflow-hidden rounded-[18px] border border-[#e2e8f0] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.05)] print:border-none print:shadow-none">
+        {/* Invoice header */}
+        <div className="flex items-start justify-between bg-gradient-to-br from-[#2563EB] to-[#3B82F6] px-7 pt-7 pb-6">
+          <div>
+            <div className="mb-1 text-[1.375rem] font-bold tracking-[-0.02em] text-white max-[640px]:text-lg">
+              StoreMax
+            </div>
+            <div className="text-[0.8125rem] font-normal text-white/75">
+              Inventory &amp; Sales Management System
+            </div>
           </div>
-          <div className="id-invoice-header-right">
-            <div className="id-invoice-label">INVOICE</div>
-            <div className="id-invoice-number">{invoiceLabel}</div>
+          <div className="text-right">
+            <div className="mb-1 text-xs font-semibold tracking-[0.08em] text-white/70">
+              INVOICE
+            </div>
+            <div className="text-base font-bold tracking-[0.02em] text-white">
+              {invoiceLabel}
+            </div>
           </div>
         </div>
 
-        <div className="id-divider" />
+        <div className="mx-7 h-px bg-[#e2e8f0]" />
 
-        {/* ── Invoice meta + customer ──────────────────── */}
-        <div className="id-meta-grid">
-
+        {/* Invoice meta + customer */}
+        <div className="grid grid-cols-2 gap-8 px-7 py-6 max-[640px]:grid-cols-1 max-[640px]:gap-5">
           {/* Left: invoice date + status */}
-          <div className="id-meta-block">
-            <div className="id-meta-field">
-              <span className="id-field-label">Invoice Date</span>
-              <span className="id-field-value">{formatDateTime(sale.createdAt)}</span>
+          <div className="flex flex-col gap-3.5">
+            <div className="flex flex-col gap-1">
+              <span className="text-[0.6875rem] font-semibold tracking-[0.06em] text-[#94a3b8] uppercase">
+                Invoice Date
+              </span>
+              <span className="text-[0.9375rem] font-medium text-[#0f172a]">
+                {formatDateTime(sale.createdAt)}
+              </span>
             </div>
-            <div className="id-meta-field">
-              <span className="id-field-label">Payment Status</span>
-              <span className={`id-status-badge id-status-badge--${status}`}>
+            <div className="flex flex-col gap-1">
+              <span className="text-[0.6875rem] font-semibold tracking-[0.06em] text-[#94a3b8] uppercase">
+                Payment Status
+              </span>
+              <span
+                className={`inline-flex w-fit items-center whitespace-nowrap rounded-full px-2.5 py-[0.2rem] text-[0.775rem] font-semibold ${
+                  STATUS_BADGE_STYLES[status] || STATUS_BADGE_STYLES.paid
+                }`}
+              >
                 {status.charAt(0).toUpperCase() + status.slice(1)}
               </span>
             </div>
           </div>
 
           {/* Right: bill to */}
-          <div className="id-meta-block">
-            <div className="id-bill-to-label">
-              <FiUser size={12} aria-hidden="true" />
+          <div className="flex flex-col gap-3.5">
+            <div className="flex items-center gap-[0.35rem] text-[0.6875rem] font-semibold tracking-[0.06em] text-[#94a3b8] uppercase">
+              <FiUser size={12} className="text-[#2563EB]" aria-hidden="true" />
               Bill To
             </div>
-            <div className="id-bill-name">{sale.customer.name}</div>
-            <div className="id-bill-detail">{sale.customer.phone}</div>
-            <div className="id-bill-detail">{sale.customer.address}</div>
+            <div className="mt-[0.1rem] text-base font-semibold text-[#0f172a]">
+              {sale.customer.name}
+            </div>
+            <div className="text-sm leading-normal text-[#64748b]">
+              {sale.customer.phone}
+            </div>
+            <div className="text-sm leading-normal text-[#64748b]">
+              {sale.customer.address}
+            </div>
           </div>
-
         </div>
 
-        <div className="id-divider" />
+        <div className="mx-7 h-px bg-[#e2e8f0]" />
 
-        {/* ── Line items table ─────────────────────────── */}
-        <div className="table-container">
-          <table className="id-items-table">
+        {/* Line items table */}
+        <div className="overflow-x-auto overflow-hidden border-t border-b border-[#e2e8f0] bg-white">
+          <table className="w-full min-w-[480px] border-collapse">
             <thead>
               <tr>
-                <th className="id-th-product">Product</th>
-                <th className="id-th-center">Qty</th>
-                <th className="id-th-right">Unit Price</th>
-                <th className="id-th-right">Subtotal</th>
+                <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                  Product
+                </th>
+                <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-center text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                  Qty
+                </th>
+                <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-right text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                  Unit Price
+                </th>
+                <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-right text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                  Subtotal
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -247,18 +296,25 @@ function InvoiceDetail() {
                 const unitPrice = item.priceAtSale ?? item.product?.sellingPrice ?? 0;
                 const subtotal  = unitPrice * item.quantity;
                 return (
-                  <tr key={index}>
-                    <td className="id-td-product">
+                  <tr
+                    key={index}
+                    className="group transition-colors duration-150 hover:bg-[#f8fafc]"
+                  >
+                    <td className="flex items-center gap-2 border-b border-[#f1f5f9] px-5 py-3.5 align-middle text-[0.9rem] font-medium text-[#0f172a] group-last:border-b-0">
                       <FiFileText
-                        className="id-product-icon"
+                        className="shrink-0 text-[#2563EB]"
                         size={13}
                         aria-hidden="true"
                       />
                       {item.product?.name || "Deleted Product"}
                     </td>
-                    <td className="id-td-center">{item.quantity}</td>
-                    <td className="id-td-right">{formatCurrency(unitPrice)}</td>
-                    <td className="id-td-right id-td-subtotal">
+                    <td className="border-b border-[#f1f5f9] px-5 py-3.5 text-center align-middle text-[0.9rem] text-[#64748b] group-last:border-b-0">
+                      {item.quantity}
+                    </td>
+                    <td className="border-b border-[#f1f5f9] px-5 py-3.5 text-right align-middle text-[0.9rem] text-[#374151] group-last:border-b-0">
+                      {formatCurrency(unitPrice)}
+                    </td>
+                    <td className="border-b border-[#f1f5f9] px-5 py-3.5 text-right align-middle text-[0.9rem] font-semibold text-[#16a34a] group-last:border-b-0">
                       {formatCurrency(subtotal)}
                     </td>
                   </tr>
@@ -268,21 +324,23 @@ function InvoiceDetail() {
           </table>
         </div>
 
-        {/* ── Totals ───────────────────────────────────── */}
-        <div className="id-totals">
-          <div className="id-total-row">
-            <span className="id-total-label">Total Items</span>
-            <span className="id-total-value">{totalQty}</span>
+        {/* Totals */}
+        <div className="flex flex-col items-end gap-0 px-7 pt-5 pb-6 max-[640px]:items-stretch">
+          <div className="flex w-[260px] items-center justify-between py-1.5 max-[640px]:w-full">
+            <span className="text-sm font-normal text-[#64748b]">Total Items</span>
+            <span className="text-sm font-medium text-[#0f172a] tabular-nums">
+              {totalQty}
+            </span>
           </div>
-          <div className="id-divider id-divider--narrow" />
-          <div className="id-total-row id-total-row--grand">
-            <span className="id-grand-label">Grand Total</span>
-            <span className="id-grand-value">{formatCurrency(sale.totalAmount)}</span>
+          <div className="my-2.5 h-px w-[260px] bg-[#f1f5f9] max-[640px]:w-full" />
+          <div className="flex w-[260px] items-center justify-between pt-2.5 pb-1.5 max-[640px]:w-full">
+            <span className="text-base font-bold text-[#0f172a]">Grand Total</span>
+            <span className="text-lg font-bold text-[#2563EB] tabular-nums">
+              {formatCurrency(sale.totalAmount)}
+            </span>
           </div>
         </div>
-
       </div>
-
     </div>
   );
 }

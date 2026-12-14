@@ -1,91 +1,124 @@
-import { FiAlertTriangle, FiPackage, FiRefreshCw } from "react-icons/fi";
+import { memo } from "react";
+import { FiAlertTriangle, FiCheckCircle } from "react-icons/fi";
 import SectionCard from "./SectionCard";
 
-// ── Helpers ───────────────────────────────────────────────────
-// Sub-categorize within the existing <10 threshold for a more
-// actionable status column — no new backend query required.
-const getStockStatus = (quantity) =>
-  quantity < 5 ? { label: "Critical", variant: "danger" } : { label: "Low", variant: "warning" };
-
-// ── LowStockCard ──────────────────────────────────────────────
-// lowStockList: [{ _id, name, category, quantity }]
-// No API calls — data supplied via props from the single dashboard fetch.
-// Reuses .table-container (defined in Customers.css, globally bundled).
-function LowStockCard({ lowStockList, loading, error, onRetry }) {
-  const products = lowStockList || [];
-  const hasData  = products.length > 0;
-
+function LowStockCard({
+  lowStockList = [],
+  loading = false,
+  error = null,
+  onRetry = null,
+}) {
   return (
-    <SectionCard title="Low Stock Alert" Icon={FiAlertTriangle} className="dash-card--full">
-
-      {loading && (
-        <div className="table-container">
-          <table className="ls-table">
+    <SectionCard
+      title="Low Stock Alerts"
+      Icon={FiAlertTriangle}
+      error={error}
+      onRetry={onRetry}
+      className="mb-0"
+    >
+      {loading ? (
+        <div
+          className="overflow-x-auto overflow-hidden rounded-[18px] border border-[#e2e8f0] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.05)]"
+          aria-hidden="true"
+        >
+          <table className="w-full min-w-[480px] border-collapse">
             <thead>
               <tr>
-                <th>Product</th>
-                <th>Category</th>
-                <th>Stock</th>
-                <th>Status</th>
+                <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                  Product
+                </th>
+                <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                  Category
+                </th>
+                <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                  Remaining
+                </th>
+                <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                  Status
+                </th>
               </tr>
             </thead>
             <tbody>
-              {Array.from({ length: 4 }).map((_, i) => (
-                <tr className="skeleton-row" key={i} aria-hidden="true">
-                  <td><div className="skeleton-cell skeleton-cell--wide shimmer" /></td>
-                  <td><div className="skeleton-cell skeleton-cell--medium shimmer" /></td>
-                  <td><div className="skeleton-cell skeleton-cell--short shimmer" /></td>
-                  <td><div className="skeleton-cell skeleton-cell--short shimmer" /></td>
+              {Array.from({ length: 3 }).map((_, i) => (
+                <tr key={i}>
+                  <td className="border-b border-[#f1f5f9] px-5 py-4">
+                    <div className="animate-shimmer h-[18px] w-[160px] rounded-[6px]" />
+                  </td>
+                  <td className="border-b border-[#f1f5f9] px-5 py-4">
+                    <div className="animate-shimmer h-[18px] w-[110px] rounded-[6px]" />
+                  </td>
+                  <td className="border-b border-[#f1f5f9] px-5 py-4">
+                    <div className="animate-shimmer h-[18px] w-[70px] rounded-[6px]" />
+                  </td>
+                  <td className="border-b border-[#f1f5f9] px-5 py-4">
+                    <div className="animate-shimmer h-[18px] w-[70px] rounded-[6px]" />
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      )}
-
-      {!loading && error && (
-        <div className="dash-card-error">
-          <FiAlertTriangle size={18} className="error-icon" aria-hidden="true" />
-          <p className="error-message">{error}</p>
-          <button className="retry-btn" onClick={onRetry} type="button">
-            <FiRefreshCw size={13} aria-hidden="true" />
-            Retry
-          </button>
+      ) : lowStockList.length === 0 ? (
+        <div className="flex flex-col items-center justify-center px-4 py-10 text-center">
+          <FiCheckCircle
+            size={32}
+            className="mb-3 text-[#16a34a]"
+            aria-hidden="true"
+          />
+          <p className="m-0 mb-1 text-sm font-semibold text-[#475569]">
+            All products are well stocked.
+          </p>
+          <p className="m-0 text-[0.8125rem] text-[#94a3b8]">
+            No items are currently below 10 units.
+          </p>
         </div>
-      )}
-
-      {!loading && !error && !hasData && (
-        <div className="dash-empty-state">
-          <FiPackage className="dash-empty-icon" size={28} aria-hidden="true" />
-          <p className="dash-empty-title">All stock levels healthy</p>
-          <p className="dash-empty-desc">No products are currently running low.</p>
-        </div>
-      )}
-
-      {!loading && !error && hasData && (
-        <div className="table-container">
-          <table className="ls-table">
+      ) : (
+        <div className="overflow-x-auto overflow-hidden rounded-[18px] border border-[#e2e8f0] bg-white shadow-[0_8px_24px_rgba(15,23,42,0.05)]">
+          <table className="w-full min-w-[480px] border-collapse">
             <thead>
               <tr>
-                <th>Product</th>
-                <th>Category</th>
-                <th>Stock</th>
-                <th>Status</th>
+                <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                  Product
+                </th>
+                <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                  Category
+                </th>
+                <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                  Remaining
+                </th>
+                <th className="border-b border-[#e2e8f0] bg-[#f8fafc] px-5 py-3 text-left text-xs font-semibold tracking-[0.05em] whitespace-nowrap text-[#64748b] uppercase">
+                  Status
+                </th>
               </tr>
             </thead>
             <tbody>
-              {products.map((p) => {
-                const status = getStockStatus(p.quantity);
+              {lowStockList.map((p) => {
+                const isCritical = p.quantity <= 3;
                 return (
-                  <tr key={p._id}>
-                    <td className="ls-td-product">{p.name}</td>
-                    <td>
-                      <span className="ls-category-badge">{p.category}</span>
+                  <tr
+                    key={p._id}
+                    className="group transition-colors duration-150 hover:bg-[#f8fafc]"
+                  >
+                    <td className="border-b border-[#f1f5f9] px-5 py-3.5 align-middle text-sm font-medium text-[#0f172a] group-last:border-b-0">
+                      {p.name}
                     </td>
-                    <td className="ls-td-stock">{p.quantity}</td>
-                    <td>
-                      <span className={`ls-status-badge ls-status-badge--${status.variant}`}>
-                        {status.label}
+                    <td className="border-b border-[#f1f5f9] px-5 py-3.5 align-middle text-sm text-[#374151] group-last:border-b-0">
+                      <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[#f1f5f9] px-2.5 py-[0.2rem] text-[0.775rem] font-medium text-[#475569]">
+                        {p.category}
+                      </span>
+                    </td>
+                    <td className="border-b border-[#f1f5f9] px-5 py-3.5 align-middle text-sm font-semibold text-[#374151] tabular-nums group-last:border-b-0">
+                      {p.quantity} units
+                    </td>
+                    <td className="border-b border-[#f1f5f9] px-5 py-3.5 align-middle text-sm text-[#374151] group-last:border-b-0">
+                      <span
+                        className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-[0.2rem] text-[0.775rem] font-semibold ${
+                          isCritical
+                            ? "bg-[#fee2e2] text-[#dc2626]"
+                            : "bg-[#fef9c3] text-[#a16207]"
+                        }`}
+                      >
+                        {isCritical ? "Critical" : "Low"}
                       </span>
                     </td>
                   </tr>
@@ -95,9 +128,8 @@ function LowStockCard({ lowStockList, loading, error, onRetry }) {
           </table>
         </div>
       )}
-
     </SectionCard>
   );
 }
 
-export default LowStockCard;
+export default memo(LowStockCard);

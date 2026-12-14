@@ -1,148 +1,158 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { FiPackage, FiUser, FiMail, FiLock, FiAlertCircle } from "react-icons/fi";
-import api from "../services/api";
-import "./Register.css";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  FiBox,
+  FiUser,
+  FiMail,
+  FiLock,
+  FiEye,
+  FiEyeOff,
+  FiAlertCircle,
+} from "react-icons/fi";
+import axiosInstance from "../services/api";
 
-function Register() {
+export default function Register() {
   const navigate = useNavigate();
-
-  // Form field state — name is the only addition over Login
-  const [name, setName]         = useState("");
-  const [email, setEmail]       = useState("");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  // UI state
-  const [error, setError]       = useState("");
-  const [loading, setLoading]   = useState(false);
-
-  const handleRegister = async (e) => {
-    e.preventDefault();   // prevent page refresh on form submit
-    setError("");          // clear any previous error
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
     setLoading(true);
 
     try {
-      const response = await api.post("/auth/register", { name, email, password });
-
-      // Server returns: { message, email }
-      // No JWT is issued at registration — the user must verify their
-      // email first, then log in normally to receive a token.
-      const registeredEmail = response.data.email;
-
-      // Redirect to the verify-email page, passing the email so the
-      // page can pre-fill the address and call resend if needed.
-      navigate(`/verify-email?email=${encodeURIComponent(registeredEmail)}`);
+      const res = await axiosInstance.post("/auth/register", {
+        name,
+        email,
+        password,
+      });
+      navigate("/verify-email", {
+        state: { email: res.data?.email || email },
+      });
     } catch (err) {
-      // Axios puts the server's error response in err.response.data
-      const message = err.response?.data?.message || "Registration failed. Please try again.";
-      setError(message);
+      setError(err.response?.data?.message || "Failed to create account.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="register-page">
-      <div className="register-card">
-
-        {/* ── Brand ─────────────────────────────────────── */}
-        <div className="register-brand">
-          <div className="brand-icon-wrapper">
-            <FiPackage size={24} aria-hidden="true" />
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#f8fafc] px-4 py-8">
+      <div className="w-full max-w-[420px] rounded-3xl border border-[#e2e8f0] bg-white p-8 shadow-[0_10px_30px_rgba(15,23,42,0.06)] max-[480px]:p-6">
+        <div className="mb-6 flex flex-col items-center text-center">
+          <div className="mb-4 flex h-13 w-13 items-center justify-center rounded-2xl bg-[#2563EB] text-white shadow-[0_8px_20px_rgba(37,99,235,0.3)]">
+            <FiBox size={26} />
           </div>
-          <h1 className="register-app-name">StoreMax</h1>
-          <p className="register-tagline">Create an account to get started.</p>
+          <h1 className="m-0 text-2xl font-bold tracking-[-0.02em] text-[#0f172a]">
+            StoreMax
+          </h1>
+          <p className="m-0 mt-1.5 text-sm text-[#64748b]">
+            Create an account to get started.
+          </p>
         </div>
 
-        {/* ── Error Alert ───────────────────────────────── */}
         {error && (
-          <div className="register-error" role="alert">
-            <FiAlertCircle size={16} aria-hidden="true" />
-            {error}
+          <div className="mb-5 flex items-center gap-2.5 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-3.5 py-3 text-sm text-[#dc2626]">
+            <FiAlertCircle size={17} className="shrink-0" />
+            <span>{error}</span>
           </div>
         )}
 
-        {/* ── Form ──────────────────────────────────────── */}
-        <form className="register-form" onSubmit={handleRegister} noValidate>
-
-          {/* Name */}
-          <div className="form-field">
-            <label className="form-label" htmlFor="reg-name">Full Name</label>
-            <div className="input-wrapper">
-              <FiUser className="input-icon" size={16} aria-hidden="true" />
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+              Full Name
+            </label>
+            <div className="relative">
+              <FiUser
+                size={16}
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#94a3b8]"
+              />
               <input
-                id="reg-name"
-                className="register-input"
                 type="text"
-                placeholder="Your full name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                placeholder="John Doe"
                 required
-                autoComplete="name"
+                className="w-full rounded-xl border border-[#e2e8f0] bg-white py-2.5 pr-3.5 pl-10 text-sm text-[#0f172a] outline-none transition-colors focus:border-[#2563EB]"
               />
             </div>
           </div>
 
-          {/* Email */}
-          <div className="form-field">
-            <label className="form-label" htmlFor="reg-email">Email</label>
-            <div className="input-wrapper">
-              <FiMail className="input-icon" size={16} aria-hidden="true" />
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+              Email
+            </label>
+            <div className="relative">
+              <FiMail
+                size={16}
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#94a3b8]"
+              />
               <input
-                id="reg-email"
-                className="register-input"
                 type="email"
-                placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
                 required
-                autoComplete="email"
+                className="w-full rounded-xl border border-[#e2e8f0] bg-white py-2.5 pr-3.5 pl-10 text-sm text-[#0f172a] outline-none transition-colors focus:border-[#2563EB]"
               />
             </div>
           </div>
 
-          {/* Password */}
-          <div className="form-field">
-            <label className="form-label" htmlFor="reg-password">Password</label>
-            <div className="input-wrapper">
-              <FiLock className="input-icon" size={16} aria-hidden="true" />
+          <div>
+            <label className="mb-1.5 block text-sm font-medium text-[#334155]">
+              Password
+            </label>
+            <div className="relative">
+              <FiLock
+                size={16}
+                className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#94a3b8]"
+              />
               <input
-                id="reg-password"
-                className="register-input"
-                type="password"
-                placeholder="Min. 8 characters"
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
                 required
-                autoComplete="new-password"
+                className="w-full rounded-xl border border-[#e2e8f0] bg-white py-2.5 pr-10 pl-10 text-sm text-[#0f172a] outline-none transition-colors focus:border-[#2563EB]"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer border-none bg-transparent p-1 text-[#94a3b8] transition-colors hover:text-[#475569]"
+              >
+                {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
+              </button>
             </div>
           </div>
 
           <button
-            className="register-btn"
             type="submit"
             disabled={loading}
+            className="mt-2 w-full cursor-pointer rounded-full border-none bg-[#2563EB] py-3 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(37,99,235,0.28)] transition-colors hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? "Creating Account…" : "Create Account"}
+            {loading ? "Creating Account..." : "Create Account"}
           </button>
-
         </form>
 
-        {/* ── Footer ────────────────────────────────────── */}
-        <p className="register-footer">
+        <p className="m-0 mt-6 text-center text-sm text-[#64748b]">
           Already have an account?{" "}
-          <Link to="/login" className="register-link">Sign In</Link>
+          <Link
+            to="/login"
+            className="font-semibold text-[#2563EB] no-underline hover:underline"
+          >
+            Sign In
+          </Link>
         </p>
-
       </div>
 
-      {/* ── Copyright ─────────────────────────────────── */}
-      <p className="register-copyright">
-        StoreMax &copy; 2026
-      </p>
+      <p className="mt-6 text-xs text-[#94a3b8]">StoreMax © 2026</p>
     </div>
   );
 }
-
-export default Register;

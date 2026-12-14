@@ -1,341 +1,251 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import {
-  FiUser,
-  FiPackage,
-  FiShoppingCart,
   FiPlus,
   FiTrash2,
-  FiCheckCircle,
+  FiShoppingCart,
+  FiArrowLeft,
   FiAlertCircle,
 } from "react-icons/fi";
-import api from "../services/api";
-import "./CreateSale.css";
+import axiosInstance from "../services/api";
+import SearchableSelect from "../components/SearchableSelect";
 
-const emptyRow = { product: "", quantity: 1 };
+const formatCurrency = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 
-function ProductRow({ row, index, products, onRowChange, onRemove, canRemove }) {
-  const selected = products.find((p) => p._id === row.product);
-  const subtotal = selected ? selected.sellingPrice * Number(row.quantity) : 0;
-
-  return (
-    <div className="product-row">
-      <div className="product-row-main">
-        <select
-          className="form-select row-select"
-          value={row.product}
-          onChange={(e) => onRowChange(index, "product", e.target.value)}
-          required
-          aria-label={`Product ${index + 1}`}
-        >
-          <option value="">Select a product</option>
-          {products.map((p) => (
-            <option key={p._id} value={p._id}>
-              {p.name} (Stock: {p.quantity}) — ₹{p.sellingPrice}
-            </option>
-          ))}
-        </select>
-
-        <input
-          className="qty-input"
-          type="number"
-          min="1"
-          value={row.quantity}
-          onChange={(e) => onRowChange(index, "quantity", e.target.value)}
-          required
-          aria-label={`Quantity for product ${index + 1}`}
-        />
-
-        {canRemove && (
-          <button
-            type="button"
-            className="btn-remove"
-            onClick={() => onRemove(index)}
-            aria-label="Remove this product"
-          >
-            <FiTrash2 size={14} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-
-      {selected && (
-        <div className="product-row-meta">
-          <span className="row-price">₹{selected.sellingPrice} / unit</span>
-          <span className="row-stock">Stock: {selected.quantity}</span>
-          {row.quantity > 0 && (
-            <span className="row-subtotal">
-              ₹{subtotal.toLocaleString()}
-            </span>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function LoadingSkeleton() {
-  return (
-    <div className="sale-grid">
-      <div className="sale-left">
-        <div className="sale-card">
-          <div className="sk-label shimmer" />
-          <div className="sk-input shimmer" />
-        </div>
-        <div className="sale-card">
-          <div className="sk-label shimmer" />
-          <div className="sk-row shimmer" style={{ marginBottom: "0.75rem" }} />
-          <div className="sk-row shimmer" />
-        </div>
-      </div>
-      <div className="sale-right">
-        <div className="sale-card">
-          <div className="sk-label shimmer" />
-          <div className="sk-total shimmer" />
-          <div className="sk-btn shimmer" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function CreateSale() {
+export default function CreateSale() {
+  const navigate = useNavigate();
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
-  const [selectedCustomer, setSelectedCustomer] = useState("");
-  const [productRows, setProductRows] = useState([{ ...emptyRow }]);
-  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
+  const [customerId, setCustomerId] = useState("");
+  const [items, setItems] = useState([{ productId: "", quantity: 1 }]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-
-  const loadData = async () => {
-    try {
-      const [custRes, prodRes] = await Promise.all([
-        api.get("/customers"),
-        api.get("/products"),
-      ]);
-      setCustomers(custRes.data);
-      setProducts(prodRes.data);
-    } catch {
-      setError("Failed to load customers or products.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   useEffect(() => {
-    loadData();
+    const fetchData = async () => {
+      try {
+        const [custRes, prodRes] = await Promise.all([
+          axiosInstance.get("/customers"),
+          axiosInstance.get("/products"),
+        ]);
+        setCustomers(custRes.data?.customers || custRes.data || []);
+        setProducts(prodRes.data?.products || prodRes.data || []);
+      } catch (err) {
+        setError(err.response?.data?.message || "Failed to load customers or products.");
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchData();
   }, []);
 
-  const handleRowChange = (index, field, value) => {
-    const updatedRows = [...productRows];
-    updatedRows[index][field] = value;
-    setProductRows(updatedRows);
-    setIdempotencyKey(crypto.randomUUID());
+  const productMap = useMemo(() => {
+    const map = {};
+    for (const p of products) map[p._id] = p;
+    return map;
+  }, [products]);
+
+  const handleItemChange = (index, field, val) => {
+    setItems((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, [field]: val } : item))
+    );
   };
 
-  const addRow = () => {
-    setProductRows([...productRows, { ...emptyRow }]);
-    setIdempotencyKey(crypto.randomUUID());
+  const addItem = () => {
+    setItems((prev) => [...prev, { productId: "", quantity: 1 }]);
   };
 
-  const removeRow = (index) => {
-    if (productRows.length === 1) return;
-    setProductRows(productRows.filter((_, i) => i !== index));
-    setIdempotencyKey(crypto.randomUUID());
+  const removeItem = (index) => {
+    setItems((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
   };
 
-  const calculateTotal = () => {
-    return productRows.reduce((total, row) => {
-      const product = products.find((p) => p._id === row.product);
-      if (!product || !row.quantity) return total;
-      return total + product.sellingPrice * Number(row.quantity);
-    }, 0);
-  };
+  const grandTotal = useMemo(
+    () =>
+      items.reduce((sum, item) => {
+        const prod = productMap[item.productId];
+        return sum + (prod ? Number(prod.sellingPrice || 0) * Number(item.quantity || 0) : 0);
+      }, 0),
+    [items, productMap]
+  );
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
-    setSuccess("");
 
-    if (!selectedCustomer) {
-      return setError("Please select a customer.");
-    }
-    if (productRows.some((r) => !r.product)) {
-      return setError("Please select a product for every row.");
-    }
+    const validItems = items.filter((i) => i.productId && Number(i.quantity) > 0);
+    if (!customerId) return setError("Please select a customer.");
+    if (validItems.length === 0) return setError("Please add at least one product.");
 
     setSubmitting(true);
     try {
-      await api.post(
-        "/sales",
-        {
-          customer: selectedCustomer,
-          products: productRows.map((r) => ({
-            product: r.product,
-            quantity: Number(r.quantity),
-          })),
-        },
-        {
-          headers: { "Idempotency-Key": idempotencyKey },
-        }
-      );
-
-      setSuccess("Sale recorded! Inventory updated.");
-      setSelectedCustomer("");
-      setProductRows([{ ...emptyRow }]);
-      setIdempotencyKey(crypto.randomUUID());
-      await loadData();
+      const payload = {
+        customer: customerId,
+        paymentStatus: "paid",
+        products: validItems.map((i) => ({
+          product: i.productId,
+          quantity: Number(i.quantity),
+        })),
+      };
+      const res = await axiosInstance.post("/sales", payload, {
+        headers: { "Idempotency-Key": crypto.randomUUID() },
+      });
+      const createdId = res.data?.sale?._id || res.data?._id;
+      navigate(createdId ? `/invoices/${createdId}` : "/dashboard");
     } catch (err) {
-      setError(err.response?.data?.message || "Sale failed. Please try again.");
+      setError(err.response?.data?.message || "Failed to create sale.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const orderLines = productRows
-    .filter((row) => row.product && Number(row.quantity) > 0)
-    .map((row) => {
-      const product = products.find((p) => p._id === row.product);
-      if (!product) return null;
-      return {
-        name: product.name,
-        quantity: Number(row.quantity),
-        subtotal: product.sellingPrice * Number(row.quantity),
-      };
-    })
-    .filter(Boolean);
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-4xl px-5 py-8">
+        <div className="animate-shimmer h-96 w-full rounded-2xl" />
+      </div>
+    );
+  }
 
   return (
-    <div className="sale-page">
-      <div className="sale-header">
-        <h1 className="sale-title">Create Sale</h1>
-        <p className="sale-subtitle">
-          Create a customer invoice and automatically update inventory.
-        </p>
+    <div className="mx-auto max-w-4xl px-5 py-8 max-[480px]:px-4">
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <div>
+          <button
+            type="button"
+            onClick={() => navigate(-1)}
+            className="mb-2 inline-flex cursor-pointer items-center gap-1.5 border-none bg-transparent p-0 text-xs font-medium text-[#64748b] hover:text-[#0f172a]"
+          >
+            <FiArrowLeft size={14} /> Back
+          </button>
+          <h1 className="m-0 text-2xl font-bold tracking-[-0.02em] text-[#0f172a]">
+            Create New Sale
+          </h1>
+        </div>
       </div>
 
-      {loading && <LoadingSkeleton />}
+      {error && (
+        <div
+          role="alert"
+          className="mb-5 flex items-center gap-2.5 rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-3 text-sm text-[#dc2626]"
+        >
+          <FiAlertCircle size={16} className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
 
-      {!loading && (
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="sale-grid">
-            <div className="sale-left">
-              {error && (
-                <div className="alert alert--error" role="alert">
-                  <FiAlertCircle size={16} aria-hidden="true" />
-                  {error}
-                </div>
-              )}
-              {success && (
-                <div className="alert alert--success" role="status">
-                  <FiCheckCircle size={16} aria-hidden="true" />
-                  {success}
-                </div>
-              )}
+      <form
+        onSubmit={handleSubmit}
+        className="rounded-2xl border border-[#e2e8f0] bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.05)] max-[480px]:p-4"
+      >
+        <div className="mb-6">
+          <label className="mb-1.5 block text-xs font-semibold tracking-[0.03em] text-[#475569] uppercase">
+            Customer *
+          </label>
+          <SearchableSelect
+            options={customers}
+            value={customerId}
+            onChange={setCustomerId}
+            placeholder="Select customer..."
+            searchPlaceholder="Search by name or phone..."
+            getOptionLabel={(c) => c.name}
+            getOptionSubtext={(c) => c.phone || ""}
+            getSearchText={(c) => `${c.name || ""} ${c.phone || ""} ${c.email || ""}`}
+            emptyMessage="No matching customers"
+            required
+          />
+        </div>
 
-              <div className="sale-card">
-                <div className="card-section-title">
-                  <FiUser size={14} aria-hidden="true" />
-                  Customer
-                </div>
-                <select
-                  className="form-select"
-                  value={selectedCustomer}
-                  onChange={(e) => {
-                    setSelectedCustomer(e.target.value);
-                    setIdempotencyKey(crypto.randomUUID());
-                  }}
+        <div className="mb-4 flex items-center justify-between">
+          <span className="text-xs font-semibold tracking-[0.03em] text-[#475569] uppercase">
+            Items
+          </span>
+          <button
+            type="button"
+            onClick={addItem}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#dbeafe] bg-[#eff6ff] px-3.5 py-1.5 text-xs font-semibold text-[#2563EB] transition-colors hover:bg-[#dbeafe]"
+          >
+            <FiPlus size={14} /> Add Product
+          </button>
+        </div>
+
+        <div className="mb-6 flex flex-col gap-3">
+          {items.map((item, idx) => {
+            const selectedProd = productMap[item.productId];
+            const maxStock = selectedProd ? Number(selectedProd.quantity || 0) : undefined;
+            const subtotal = selectedProd
+              ? Number(selectedProd.sellingPrice || 0) * Number(item.quantity || 0)
+              : 0;
+
+            return (
+              <div
+                key={idx}
+                className="grid grid-cols-[1fr_100px_110px_36px] items-center gap-3 rounded-xl border border-[#f1f5f9] bg-[#f8fafc] p-3 max-[640px]:grid-cols-1"
+              >
+                <SearchableSelect
+                  options={products}
+                  value={item.productId}
+                  onChange={(val) => handleItemChange(idx, "productId", val)}
+                  placeholder="Select product..."
+                  searchPlaceholder="Search product or category..."
+                  getOptionLabel={(p) => p.name}
+                  getOptionSubtext={(p) =>
+                    `${formatCurrency(p.sellingPrice)} · ${p.quantity ?? 0} left`
+                  }
+                  getSearchText={(p) =>
+                    `${p.name || ""} ${p.category || ""} ${p.sku || ""}`
+                  }
+                  isOptionDisabled={(p) => Number(p.quantity || 0) <= 0}
+                  emptyMessage="No matching products"
                   required
-                  aria-label="Select customer"
-                >
-                  <option value="">Select a customer</option>
-                  {customers.map((c) => (
-                    <option key={c._id} value={c._id}>
-                      {c.name} — {c.phone}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                />
 
-              <div className="sale-card">
-                <div className="card-section-title">
-                  <FiPackage size={14} aria-hidden="true" />
-                  Products
-                </div>
+                <input
+                  type="number"
+                  min={1}
+                  max={maxStock}
+                  value={item.quantity}
+                  onChange={(e) => handleItemChange(idx, "quantity", e.target.value)}
+                  aria-label="Quantity"
+                  className="w-full rounded-xl border border-[#e2e8f0] bg-white px-3 py-2.5 text-sm font-medium text-[#0f172a] outline-none focus:border-[#2563EB] focus:ring-3 focus:ring-[#2563EB]/12"
+                />
 
-                <div className="product-rows">
-                  {productRows.map((row, index) => (
-                    <ProductRow
-                      key={index}
-                      row={row}
-                      index={index}
-                      products={products}
-                      onRowChange={handleRowChange}
-                      onRemove={removeRow}
-                      canRemove={productRows.length > 1}
-                    />
-                  ))}
+                <div className="text-right text-sm font-semibold text-[#0f172a] max-[640px]:text-left">
+                  {formatCurrency(subtotal)}
                 </div>
 
                 <button
                   type="button"
-                  className="btn-add-product"
-                  onClick={addRow}
-                  aria-label="Add another product row"
+                  onClick={() => removeItem(idx)}
+                  disabled={items.length === 1}
+                  aria-label="Remove item"
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border-none bg-transparent text-[#94a3b8] transition-colors hover:bg-[#fee2e2] hover:text-[#dc2626] disabled:cursor-not-allowed disabled:opacity-35"
                 >
-                  <FiPlus size={15} aria-hidden="true" />
-                  Add Another Product
+                  <FiTrash2 size={15} />
                 </button>
               </div>
-            </div>
+            );
+          })}
+        </div>
 
-            <div className="sale-right">
-              <div className="sale-card sale-summary">
-                <div className="card-section-title">
-                  <FiShoppingCart size={14} aria-hidden="true" />
-                  Order Summary
-                </div>
-
-                <div className="summary-items">
-                  {orderLines.length === 0 ? (
-                    <p className="summary-empty">No products selected yet.</p>
-                  ) : (
-                    orderLines.map((line, i) => (
-                      <div key={i} className="summary-line">
-                        <span className="summary-line-name">{line.name}</span>
-                        <span className="summary-line-qty">× {line.quantity}</span>
-                        <span className="summary-line-price">
-                          ₹{line.subtotal.toLocaleString()}
-                        </span>
-                      </div>
-                    ))
-                  )}
-                </div>
-
-                <div className="summary-divider" />
-
-                <div className="summary-total-row">
-                  <span className="summary-total-label">Total</span>
-                  <span className="summary-total-amount">
-                    ₹{calculateTotal().toLocaleString()}
-                  </span>
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn-submit"
-                  disabled={submitting}
-                >
-                  {submitting ? "Processing…" : "Confirm Sale"}
-                </button>
-              </div>
-            </div>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#f1f5f9] pt-5">
+          <div>
+            <span className="block text-xs font-medium text-[#64748b]">Grand Total</span>
+            <span className="text-2xl font-bold text-[#0f172a]">
+              {formatCurrency(grandTotal)}
+            </span>
           </div>
-        </form>
-      )}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full border-none bg-[#2563EB] px-6 py-3 text-sm font-semibold text-white shadow-[0_4px_14px_rgba(37,99,235,0.28)] transition-all hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <FiShoppingCart size={16} />
+            {submitting ? "Creating Sale..." : "Complete Sale"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
-
-export default CreateSale;

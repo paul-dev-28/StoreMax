@@ -2,9 +2,9 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
-import "./App.css";
 
 // Page imports
+import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
@@ -16,15 +16,12 @@ import InvoiceDetail from "./pages/InvoiceDetail";
 import VerifyEmail from "./pages/VerifyEmail";
 import ForgotPassword from "./pages/ForgotPassword";
 
-// Shared layout for all protected pages.
-// Eliminates the repeated <Navbar /> + wrapper pattern across every route.
-// ProtectedRoute still guards every page — nothing changes for auth.
 function AppLayout({ children }) {
   return (
     <ProtectedRoute>
-      <div className="app-layout">
+      <div className="flex min-h-screen flex-col bg-[#f8fafc]">
         <Navbar />
-        <main className="main-content">
+        <main className="flex-1 pt-7 pb-12 max-[900px]:pt-6 max-[900px]:pb-10 max-[480px]:pt-5 max-[480px]:pb-8">
           {children}
         </main>
         <Footer />
@@ -37,27 +34,21 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-
-        {/* ── Public Routes ─────────────────────────────────────── */}
-        {/* Login/Register own their full-screen centered layout     */}
-        <Route path="/login"           element={<Login />} />
-        <Route path="/register"        element={<Register />} />
-        <Route path="/verify-email"    element={<VerifyEmail />} />
+        {/* Public Routes */}
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
 
-        {/* ── Protected Routes ──────────────────────────────────── */}
-        {/* AppLayout supplies the Navbar + #F8FAFC shell.           */}
-        {/* All route paths, components, and auth logic are unchanged */}
-        <Route path="/dashboard"       element={<AppLayout><Dashboard /></AppLayout>} />
-        <Route path="/products"        element={<AppLayout><Products /></AppLayout>} />
-        <Route path="/customers"       element={<AppLayout><Customers /></AppLayout>} />
-        <Route path="/customers/:id"   element={<AppLayout><CustomerDetail /></AppLayout>} />
-        <Route path="/create-sale"     element={<AppLayout><CreateSale /></AppLayout>} />
-        <Route path="/invoices/:id"    element={<AppLayout><InvoiceDetail /></AppLayout>} />
-
-        {/* Default: redirect root to dashboard */}
-        <Route path="/" element={<Navigate to="/dashboard" replace />} />
-
+        {/* Protected Routes */}
+        <Route path="/dashboard" element={<AppLayout><Dashboard /></AppLayout>} />
+        <Route path="/products" element={<AppLayout><Products /></AppLayout>} />
+        <Route path="/customers" element={<AppLayout><Customers /></AppLayout>} />
+        <Route path="/customers/:id" element={<AppLayout><CustomerDetail /></AppLayout>} />
+        <Route path="/create-sale" element={<AppLayout><CreateSale /></AppLayout>} />
+        <Route path="/invoices/:id" element={<AppLayout><InvoiceDetail /></AppLayout>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );
